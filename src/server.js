@@ -12,64 +12,106 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.use(express.json());
 app.use('/.well-known/acme-challenge', express.static('/var/www/certbot/.well-known/acme-challenge'));
 
+// Allow Superadmin UIs (prod/dev/local) & Tracer UI cross-origin telemetry/log/cleanup calls
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && (origin.endsWith('.smartseth.com') || origin.endsWith('.smartseth.dev') || origin.endsWith('.bhutale.in') || origin.startsWith('http://localhost') || origin.startsWith('https://smartseth.'))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 function sanitizeNs(ns) {
-  const allowed = ['dev', 'prod', 'shared', 'personal'];
+  const allowed = ['all', 'dev', 'prod', 'shared', 'personal'];
   return allowed.includes(ns) ? ns : 'dev';
 }
 
-function getServicesConfig(ns) {
-  const isProd = ns === 'prod';
+const PERSONAL_SERVICE_IDS = ['omnilife-backend', 'omnilife-web', 'portfolio'];
+const SHARED_SERVICE_IDS = ['jenkins', 'web-log-viewer', 'ims-redis'];
+
+function getServicesConfig(ns, allEnv = 'prod') {
+  const effectiveNs = ns === 'all' ? (allEnv === 'dev' ? 'dev' : 'prod') : ns;
+  const isProd = effectiveNs === 'prod';
   const baseDomain = isProd ? 'smartseth.com' : 'smartseth.dev';
   const protocol = 'https://';
 
   if (ns === 'shared') {
     return [
-      { id: 'jenkins', name: 'Jenkins CI/CD', icon: '🏗️', port: 8080, domain: `${protocol}ci.${baseDomain}`, type: 'cicd', category: 'Shared Infrastructure', isShared: true, env: 'SHARED', desc: 'Automated CI/CD Build & Deployment Engine' },
-      { id: 'web-log-viewer', name: 'Tracer & CI Logs Hub', icon: '📊', port: 8888, domain: `${protocol}logs.${baseDomain}`, type: 'observability', category: 'Shared Infrastructure', isShared: true, env: 'SHARED', desc: 'Central Observability & Pod Manager' },
-      { id: 'ims-redis', name: 'Redis Cache', icon: '⚡', port: 6379, domain: `redis://ims-redis.shared.svc.cluster.local:6379`, type: 'infrastructure', category: 'Shared Infrastructure', isShared: true, env: 'SHARED', desc: 'In-Memory Caching & Event Queues' }
+      { id: 'jenkins', name: 'Jenkins CI/CD', icon: '🏗️', port: 8080, domain: `${protocol}ci.${baseDomain}`, type: 'cicd', category: 'Shared Infrastructure', isShared: true, targetNs: 'shared', env: 'SHARED', desc: 'Automated CI/CD Build & Deployment Engine' },
+      { id: 'web-log-viewer', name: 'Tracer & CI Logs Hub', icon: '📊', port: 8888, domain: `${protocol}logs.${baseDomain}`, type: 'observability', category: 'Shared Infrastructure', isShared: true, targetNs: 'shared', env: 'SHARED', desc: 'Central Observability & Pod Manager' },
+      { id: 'ims-redis', name: 'Shared Redis Cache', icon: '⚡', port: 6379, domain: `redis://ims-redis.shared.svc.cluster.local:6379`, type: 'infrastructure', category: 'Shared Infrastructure', isShared: true, targetNs: 'shared', env: 'SHARED', desc: 'Shared In-Memory Cache & Queue Broker' }
     ];
   }
 
   if (ns === 'personal') {
     return [
-      { id: 'portfolio', name: 'Portfolio Web', icon: '🎨', port: 3000, domain: `https://ar.bhutale.in`, type: 'frontend', category: 'Personal Projects', env: 'PERSONAL', desc: 'Personal Portfolio Web App & Showcase (*.ar.bhutale.in)' }
+      { id: 'omnilife-backend', name: 'OmniLife Backend', icon: '🌿', port: 4000, domain: 'https://api.omni.bhutale.in', type: 'backend', category: 'Personal & OmniLife', targetNs: 'personal', env: 'PERSONAL', desc: 'OmniLife OS Real-Time Sync API & WebSocket Server' },
+      { id: 'omnilife-web', name: 'OmniLife Web App', icon: '🧬', port: 80, domain: 'https://omni.bhutale.in', type: 'frontend', category: 'Personal & OmniLife', targetNs: 'personal', env: 'PERSONAL', desc: 'OmniLife OS Life Operating System Web Client' },
+      { id: 'portfolio', name: 'Portfolio Web', icon: '🎨', port: 3000, domain: 'https://ar.bhutale.in', type: 'frontend', category: 'Personal & OmniLife', targetNs: 'personal', env: 'PERSONAL', desc: 'Personal Portfolio Web App & Showcase (ar.bhutale.in)' }
     ];
   }
 
-  const envTag = (ns || 'dev').toUpperCase();
-
-  return [
-    { id: 'ims-api-gateway', name: 'API Gateway', icon: '🚪', port: 8080, domain: `${protocol}api.${baseDomain}`, type: 'gateway', category: 'Core & Gateway', env: envTag, desc: 'Reverse Proxy & Central Routing' },
-    { id: 'ims-main-backend', name: 'Main Backend', icon: '🏢', port: 8081, domain: `${protocol}api.${baseDomain}`, type: 'core', category: 'Core & Gateway', env: envTag, desc: 'Core Auth, Settings, Users & Purchases' },
-    { id: 'ims-catalog-service', name: 'Catalog Service', icon: '📦', port: 4002, domain: `${protocol}api.${baseDomain}/api/products`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Products, Categories, Brands & Catalogs' },
-    { id: 'ims-inventory-service', name: 'Inventory Service', icon: '🏭', port: 4003, domain: `${protocol}api.${baseDomain}/api/inventory`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Stock, Variants, Images & Warehouses' },
-    { id: 'ims-sales-service', name: 'Sales & Orders', icon: '🧾', port: 4004, domain: `${protocol}api.${baseDomain}/api/sales-invoices`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Invoices, Quotations, Storefront Orders' },
-    { id: 'ims-payment-service', name: 'Payment Service', icon: '💳', port: 4006, domain: `${protocol}api.${baseDomain}/api/razorpay`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Razorpay, PayU & Payment Ledgers' },
-    { id: 'ims-logistics-service', name: 'Logistics Service', icon: '🚚', port: 4007, domain: `${protocol}api.${baseDomain}/api/logistics`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Shipments, Tracking & Couriers' },
-    { id: 'ims-communication-service', name: 'Communication Service', icon: '📬', port: 4008, domain: `${protocol}api.${baseDomain}/api/communication`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Mail, SMS & Notifications' },
-    { id: 'ims-audit-service', name: 'Audit & Telemetry', icon: '🔍', port: 4009, domain: `${protocol}api.${baseDomain}/api/audit`, type: 'microservice', category: 'Microservices', env: envTag, desc: 'Audit Logs & Telemetry Events' },
-    { id: 'ims-admin-web', name: 'Admin Portal', icon: '🖥️', port: 3000, domain: `${protocol}ims.${baseDomain}`, type: 'frontend', category: 'Frontends & UI', env: envTag, desc: 'Merchant & Inventory Management Next.js Web App' },
-    { id: 'ims-superadmin-web', name: 'Superadmin Web', icon: '👑', port: 3002, domain: `${protocol}superadmin.${baseDomain}`, type: 'frontend', category: 'Frontends & UI', env: envTag, desc: 'Platform Superadmin SaaS Control Panel' },
-    { id: 'ims-storefront-web', name: 'Storefront Web', icon: '🛍️', port: 3001, domain: isProd ? `${protocol}wififashion.${baseDomain}` : `${protocol}shiromanimart.${baseDomain}`, type: 'frontend', category: 'Frontends & UI', env: envTag, desc: 'Customer E-Commerce Web Storefront' },
-    { id: 'ims-landing-page', name: 'Landing Page', icon: '🚀', port: 80, domain: `${protocol}${baseDomain}`, type: 'frontend', category: 'Frontends & UI', env: envTag, desc: 'Public Marketing & Product Landing Page' },
-    { id: 'ims-generator-backend', name: 'App Gen Backend', icon: '⚙️', port: 8005, domain: `${protocol}generator.${baseDomain}/api`, type: 'generator', category: 'App Generator', env: envTag, desc: 'White-label Mobile App Generator Backend' },
-    { id: 'ims-generator-frontend', name: 'App Gen Frontend', icon: '📱', port: 3005, domain: `${protocol}generator.${baseDomain}`, type: 'generator', category: 'App Generator', env: envTag, desc: 'White-label Mobile App Generator UI' }
+  const envTag = effectiveNs.toUpperCase();
+  const imsServices = [
+    { id: 'ims-api-gateway', name: 'API Gateway', icon: '🚪', port: 8080, domain: `${protocol}api.${baseDomain}`, type: 'gateway', category: 'Core & Gateway', targetNs: 'dev', env: envTag, desc: 'Unified Reverse Proxy & Central Multi-Tenant Routing' },
+    { id: 'ims-main-backend', name: 'Main Backend (Core)', icon: '🏢', port: 8081, domain: `${protocol}api.${baseDomain}/api/auth`, type: 'core', category: 'Core & Gateway', targetNs: effectiveNs, env: envTag, desc: 'IAM Auth, Companies, Users, Dashboard & Settings' },
+    { id: 'ims-catalog-service', name: 'Catalog Service', icon: '📦', port: 4002, domain: `${protocol}api.${baseDomain}/api/products`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Products, Categories, Brands & Barcodes' },
+    { id: 'ims-inventory-service', name: 'Inventory Service', icon: '🏭', port: 4003, domain: `${protocol}api.${baseDomain}/api/inventory`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Stock Ledger, Variants, Sets & Warehouses' },
+    { id: 'ims-sales-service', name: 'Sales & Orders', icon: '🧾', port: 4004, domain: `${protocol}api.${baseDomain}/api/sales-invoices`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'POS Billing, Returns, Estimations & Storefront Orders' },
+    { id: 'ims-purchase-service', name: 'Purchase & Suppliers', icon: '🛒', port: 4005, domain: `${protocol}api.${baseDomain}/api/purchases`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Purchase Orders, Suppliers & Stock Inwarding' },
+    { id: 'ims-payment-service', name: 'Payment Service', icon: '💳', port: 4006, domain: `${protocol}api.${baseDomain}/api/razorpay`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Razorpay, PayU, Wallets & Settlements' },
+    { id: 'ims-logistics-service', name: 'Logistics Service', icon: '🚚', port: 4007, domain: `${protocol}api.${baseDomain}/api/logistics`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Shiprocket, Porter, Shipments & Tracking' },
+    { id: 'ims-communication-service', name: 'Communication Service', icon: '📬', port: 4008, domain: `${protocol}api.${baseDomain}/api/communication`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Meta WhatsApp, SMTP Email & SMS OTP Queues' },
+    { id: 'ims-audit-service', name: 'Audit & Telemetry', icon: '🔍', port: 4009, domain: `${protocol}api.${baseDomain}/api/audit`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Audit Logs, Activity Trail & Platform Telemetry' },
+    { id: 'ims-compliance-service', name: 'Compliance & GST', icon: '⚖️', port: 4010, domain: `${protocol}api.${baseDomain}/api/compliance`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'GST Filings, E-Invoice, E-Waybill & Tax Compliance' },
+    { id: 'ims-support-service', name: 'Support & Tickets', icon: '🎧', port: 4011, domain: `${protocol}api.${baseDomain}/api/support`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Tenant Support Desk, Tickets & Inquiries' },
+    { id: 'ims-announcement-service', name: 'Announcements Service', icon: '📣', port: 4012, domain: `${protocol}api.${baseDomain}/api/announcements`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Platform Broadcasts & Tenant Banners' },
+    { id: 'ims-subscription-service', name: 'Subscription & Plans', icon: '💎', port: 4013, domain: `${protocol}api.${baseDomain}/api/subscriptions`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'SaaS Plans, Quotas, Billing & Tenant Limits' },
+    { id: 'ims-lead-service', name: 'Leads & Demo Service', icon: '📈', port: 4014, domain: `${protocol}api.${baseDomain}/api/leads`, type: 'microservice', category: 'Backend Microservices', targetNs: effectiveNs, env: envTag, desc: 'Demo Bookings, Lead Capture & CRM Funnel' },
+    { id: 'ims-admin-web', name: 'Admin Portal UI', icon: '🖥️', port: 3000, domain: `${protocol}ims.${baseDomain}`, type: 'frontend', category: 'Frontends & Landing', targetNs: effectiveNs, env: envTag, desc: 'Merchant & Inventory Next.js Web Application' },
+    { id: 'ims-superadmin-web', name: 'Superadmin Console', icon: '👑', port: 3002, domain: `${protocol}superadmin.${baseDomain}`, type: 'frontend', category: 'Frontends & Landing', targetNs: effectiveNs, env: envTag, desc: 'Platform Superadmin SaaS Control Panel' },
+    { id: 'ims-storefront-web', name: 'Storefront Web UI', icon: '🛍️', port: 3001, domain: isProd ? `${protocol}wififashion.${baseDomain}` : `${protocol}shiromanimart.${baseDomain}`, type: 'frontend', category: 'Frontends & Landing', targetNs: effectiveNs, env: envTag, desc: 'Customer E-Commerce Web Storefront' },
+    { id: 'ims-landing-page', name: 'Landing Page', icon: '🚀', port: 80, domain: `${protocol}${baseDomain}`, type: 'frontend', category: 'Frontends & Landing', targetNs: effectiveNs, env: envTag, desc: 'Public SmartSeth Marketing & Pricing Website' },
+    { id: 'ims-generator-backend', name: 'App Gen Backend', icon: '⚙️', port: 8000, domain: `${protocol}generator.${baseDomain}/api`, type: 'generator', category: 'App Generator', targetNs: effectiveNs, env: envTag, desc: 'White-label Mobile App Generator API' },
+    { id: 'ims-generator-frontend', name: 'App Gen Frontend', icon: '📱', port: 3005, domain: `${protocol}generator.${baseDomain}`, type: 'generator', category: 'App Generator', targetNs: effectiveNs, env: envTag, desc: 'White-label Mobile App Generator Portal' },
+    { id: 'ims-generator-worker', name: 'App Gen Build Worker', icon: '🔨', port: 0, domain: `${protocol}generator.${baseDomain}`, type: 'generator', category: 'App Generator', targetNs: effectiveNs, env: envTag, desc: 'Flutter Android/AAB & Fastlane Build Worker' },
+    { id: 'ims-redis', name: 'Redis Cache', icon: '⚡', port: 6379, domain: `redis://ims-redis.${effectiveNs}.svc.cluster.local:6379`, type: 'infrastructure', category: 'Core & Gateway', targetNs: effectiveNs, env: envTag, desc: `${envTag} In-Memory Caching & Event Queues` }
   ];
+
+  if (ns === 'all') {
+    return [
+      ...imsServices,
+      ...getServicesConfig('personal', effectiveNs),
+      ...getServicesConfig('shared', effectiveNs)
+    ];
+  }
+
+  return imsServices;
 }
 
 // Helper to fetch pod resource usage via kubectl top pods
 function getPodMetrics(ns, callback) {
-  exec(`kubectl top pods -n ${ns} --no-headers 2>/dev/null; kubectl top pods -n dev --no-headers 2>/dev/null`, (err, stdout) => {
+  const topCmd = (ns === 'all')
+    ? 'kubectl top pods -A --no-headers 2>/dev/null'
+    : `kubectl top pods -n ${ns} --no-headers 2>/dev/null; kubectl top pods -n dev --no-headers 2>/dev/null`;
+  exec(topCmd, (err, stdout) => {
     const metricsMap = {};
     if (!err && stdout) {
       const lines = stdout.split('\n').filter(Boolean);
       lines.forEach(line => {
         const parts = line.trim().split(/\s+/);
-        if (parts.length >= 3) {
-          const podName = parts[0];
-          const cpu = parts[1]; // e.g. "12m"
-          const memory = parts[2]; // e.g. "45Mi"
-          metricsMap[podName] = { cpu, memory };
+        if (ns === 'all' && parts.length >= 4) {
+          metricsMap[`${parts[0]}/${parts[1]}`] = { cpu: parts[2], memory: parts[3] };
+          metricsMap[parts[1]] = { cpu: parts[2], memory: parts[3] };
+        } else if (parts.length >= 3) {
+          metricsMap[parts[0]] = { cpu: parts[1], memory: parts[2] };
         }
       });
     }
@@ -92,65 +134,118 @@ function getAge(startTime) {
 // 1. Get all services with live pod status, replicas, CPU/Memory metrics
 app.get('/api/services', (req, res) => {
   const ns = sanitizeNs(req.query.ns);
-  const services = getServicesConfig(ns);
-  
-  exec(`kubectl get pods -n ${ns} -o json 2>/dev/null; echo "---SPLIT---"; kubectl get deployments -n ${ns} -o json 2>/dev/null`, (err, stdout) => {
+  const allEnv = req.query.env === 'dev' ? 'dev' : 'prod';
+  const services = getServicesConfig(ns, allEnv);
+
+  const k8sCmd = (ns === 'all')
+    ? 'kubectl get pods -A -o json 2>/dev/null; echo "---SPLIT---"; kubectl get deployments -A -o json 2>/dev/null'
+    : (ns === 'prod')
+      ? 'kubectl get pods -n prod -o json 2>/dev/null; echo "---SPLIT---"; kubectl get deployments -n prod -o json 2>/dev/null; echo "---SPLIT---"; kubectl get pods -n dev -l app=ims-api-gateway -o json 2>/dev/null; echo "---SPLIT---"; kubectl get deployment ims-api-gateway -n dev -o json 2>/dev/null'
+      : 'kubectl get pods -n ' + ns + ' -o json 2>/dev/null; echo "---SPLIT---"; kubectl get deployments -n ' + ns + ' -o json 2>/dev/null';
+
+  exec(k8sCmd, { maxBuffer: 1024 * 1024 * 10 }, (err, stdout) => {
     const podStatusMap = {};
     const deploymentStatusMap = {};
 
+    const extractPodInfo = (pod, nsOverride) => {
+      const appLabel = pod.metadata.labels?.app;
+      if (!appLabel) return null;
+      const podNs = nsOverride || pod.metadata.namespace;
+      const podName = pod.metadata.name;
+      const ready = pod.status.containerStatuses?.every(c => c.ready) ?? false;
+      const phase = pod.status.phase || 'Pending';
+
+      let detailedStatus = phase;
+      if (pod.metadata.deletionTimestamp) {
+        detailedStatus = 'Terminating';
+      } else if (pod.status.containerStatuses && pod.status.containerStatuses.length > 0) {
+        const cs = pod.status.containerStatuses[0];
+        if (cs.state?.waiting?.reason) {
+          detailedStatus = cs.state.waiting.reason;
+        } else if (cs.state?.terminated?.reason) {
+          detailedStatus = cs.state.terminated.reason;
+        } else if (cs.ready) {
+          detailedStatus = 'Running';
+        }
+      }
+
+      const restarts = pod.status.containerStatuses?.[0]?.restartCount || 0;
+      const ip = pod.status.podIP || '--';
+      const node = pod.spec.nodeName || 'k3s-node';
+      const age = getAge(pod.status.startTime);
+      const image = pod.spec.containers?.[0]?.image || '--';
+
+      return {
+        appLabel,
+        info: {
+          podName,
+          status: detailedStatus,
+          phase,
+          ready,
+          namespace: podNs,
+          image,
+          restarts,
+          ip,
+          node,
+          age,
+          startTime: pod.status.startTime,
+          cpu: '< 5m',
+          memory: '24Mi'
+        }
+      };
+    };
+
     if (stdout) {
       const sections = stdout.split('---SPLIT---');
-      
+
       // Parse Pods (sections[0])
       try {
         if (sections[0] && sections[0].trim()) {
           const k8sData = JSON.parse(sections[0].trim());
           if (k8sData.items) {
             k8sData.items.forEach(pod => {
-              const appLabel = pod.metadata.labels?.app;
-              if (appLabel) {
-                const podName = pod.metadata.name;
-                const ready = pod.status.containerStatuses?.every(c => c.ready) ?? false;
-                const phase = pod.status.phase || 'Pending';
-
-                let detailedStatus = phase;
-                if (pod.metadata.deletionTimestamp) {
-                  detailedStatus = 'Terminating';
-                } else if (pod.status.containerStatuses && pod.status.containerStatuses.length > 0) {
-                  const cs = pod.status.containerStatuses[0];
-                  if (cs.state?.waiting?.reason) {
-                    detailedStatus = cs.state.waiting.reason;
-                  } else if (cs.state?.terminated?.reason) {
-                    detailedStatus = cs.state.terminated.reason;
-                  } else if (cs.ready) {
-                    detailedStatus = 'Running';
-                  }
-                }
-
-                const restarts = pod.status.containerStatuses?.[0]?.restartCount || 0;
-                const ip = pod.status.podIP || '--';
-                const node = pod.spec.nodeName || 'k3s-node';
-                const age = getAge(pod.status.startTime);
-
-                podStatusMap[appLabel] = {
-                  podName,
-                  status: detailedStatus,
-                  phase,
-                  ready,
-                  namespace: pod.metadata.namespace,
-                  restarts,
-                  ip,
-                  node,
-                  age,
-                  startTime: pod.status.startTime,
-                  cpu: '< 5m',
-                  memory: '24Mi'
-                };
+              const extracted = extractPodInfo(pod);
+              if (extracted) {
+                const { appLabel, info } = extracted;
+                podStatusMap[`${info.namespace}/${appLabel}`] = info;
+                if (!podStatusMap[appLabel]) podStatusMap[appLabel] = info;
               }
             });
           }
         }
       } catch (e) {}
+
+      // Parse gateway pods in prod mode (sections[2])
+      if (sections[2] && sections[2].trim()) {
+        try {
+          const gwPods = JSON.parse(sections[2].trim());
+          if (gwPods.items) {
+            gwPods.items.forEach(p => {
+              const extracted = extractPodInfo(p, 'dev (unified)');
+              if (extracted) {
+                podStatusMap[extracted.appLabel] = extracted.info;
+                podStatusMap[`dev/${extracted.appLabel}`] = extracted.info;
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      if (sections[3] && sections[3].trim()) {
+        try {
+          const gwDep = JSON.parse(sections[3].trim());
+          if (gwDep && gwDep.metadata) {
+            const depInfo = {
+              replicas: gwDep.spec.replicas || 1,
+              readyReplicas: gwDep.status.readyReplicas || 1,
+              availableReplicas: gwDep.status.availableReplicas || 1,
+              updatedReplicas: gwDep.status.updatedReplicas || 1
+            };
+            deploymentStatusMap[gwDep.metadata.name] = depInfo;
+            deploymentStatusMap[`dev/${gwDep.metadata.name}`] = depInfo;
+          }
+        } catch (e) {}
+      }
 
       // Parse Deployments (sections[1])
       try {
@@ -159,12 +254,15 @@ app.get('/api/services', (req, res) => {
           if (depData.items) {
             depData.items.forEach(dep => {
               const name = dep.metadata.name;
-              deploymentStatusMap[name] = {
+              const depNs = dep.metadata.namespace;
+              const depInfo = {
                 replicas: dep.spec.replicas !== undefined ? dep.spec.replicas : 1,
                 readyReplicas: dep.status.readyReplicas || 0,
                 availableReplicas: dep.status.availableReplicas || 0,
                 updatedReplicas: dep.status.updatedReplicas || 0,
               };
+              deploymentStatusMap[`${depNs}/${name}`] = depInfo;
+              if (!deploymentStatusMap[name]) deploymentStatusMap[name] = depInfo;
             });
           }
         }
@@ -174,21 +272,28 @@ app.get('/api/services', (req, res) => {
     getPodMetrics(ns, (metricsMap) => {
       Object.keys(podStatusMap).forEach(appKey => {
         const info = podStatusMap[appKey];
-        if (metricsMap[info.podName]) {
+        const metricKey = `${info.namespace}/${info.podName}`;
+        if (metricsMap[metricKey]) {
+          info.cpu = metricsMap[metricKey].cpu;
+          info.memory = metricsMap[metricKey].memory;
+        } else if (metricsMap[info.podName]) {
           info.cpu = metricsMap[info.podName].cpu;
           info.memory = metricsMap[info.podName].memory;
         }
       });
 
       const enriched = services.map(s => {
-        const depInfo = deploymentStatusMap[s.id] || { replicas: 1, readyReplicas: 0 };
-        const podInfo = podStatusMap[s.id];
+        const svcNs = s.targetNs || ns;
+        const depInfo = deploymentStatusMap[`${svcNs}/${s.id}`] || deploymentStatusMap[s.id] || { replicas: 1, readyReplicas: 0 };
+        const podInfo = podStatusMap[`${svcNs}/${s.id}`] || podStatusMap[s.id];
         let calculatedStatus = 'Stopped';
 
         if (podInfo) {
           calculatedStatus = podInfo.ready ? 'Running' : (podInfo.status || 'Pending');
         } else if (depInfo.replicas === 0) {
           calculatedStatus = 'Stopped';
+        } else if (!deploymentStatusMap[`${svcNs}/${s.id}`] && !deploymentStatusMap[s.id]) {
+          calculatedStatus = 'NotDeployed';
         }
 
         return {
@@ -198,6 +303,8 @@ app.get('/api/services', (req, res) => {
             podName: s.id,
             status: calculatedStatus,
             ready: false,
+            namespace: svcNs,
+            image: '--',
             restarts: 0,
             ip: '--',
             node: '--',
@@ -208,26 +315,33 @@ app.get('/api/services', (req, res) => {
         };
       });
 
+      // Include any extra discovered apps (excluding kube-system internals when in 'all' mode)
+      const mappedKeys = new Set(services.map(s => `${s.targetNs || ns}/${s.id}`));
       const mappedIds = new Set(services.map(s => s.id));
-      Object.keys(podStatusMap).forEach(appKey => {
-        if (!mappedIds.has(appKey)) {
-          const podInfo = podStatusMap[appKey];
-          const depInfo = deploymentStatusMap[appKey] || { replicas: 1, readyReplicas: podInfo.ready ? 1 : 0 };
-          const calculatedStatus = podInfo.ready ? 'Running' : (podInfo.status || 'Pending');
-          enriched.push({
-            id: appKey,
-            name: appKey.split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-            icon: '⚡',
-            port: 3000,
-            domain: ns === 'personal' ? `https://ar.bhutale.in` : `https://${appKey}.smartseth.dev`,
-            type: 'custom',
-            category: ns === 'personal' ? 'Personal Projects' : 'Deployed Microservices',
-            env: ns.toUpperCase(),
-            desc: `Active deployed service in ${ns} namespace`,
-            deployment: depInfo,
-            k8s: podInfo
-          });
-        }
+      Object.keys(podStatusMap).forEach(mapKey => {
+        if (!mapKey.includes('/')) return;
+        const podInfo = podStatusMap[mapKey];
+        const podNs = podInfo.namespace;
+        const appKey = mapKey.split('/')[1];
+        if (ns === 'all' && !['dev', 'prod', 'personal', 'shared'].includes(podNs)) return;
+        if (ns === 'all' && (podNs === (allEnv === 'dev' ? 'prod' : 'dev')) && appKey !== 'ims-api-gateway') return;
+        if (mappedKeys.has(mapKey) || (ns !== 'all' && mappedIds.has(appKey))) return;
+
+        const depInfo = deploymentStatusMap[mapKey] || { replicas: 1, readyReplicas: podInfo.ready ? 1 : 0 };
+        enriched.push({
+          id: appKey,
+          name: appKey.split(/[-_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          icon: '⚡',
+          port: 3000,
+          domain: podNs === 'personal' ? 'https://ar.bhutale.in' : `https://${appKey}.smartseth.${podNs === 'prod' ? 'com' : 'dev'}`,
+          type: 'custom',
+          category: podNs === 'personal' ? 'Personal & OmniLife' : 'Deployed Microservices',
+          targetNs: podNs,
+          env: podNs.toUpperCase(),
+          desc: `Active deployed service in ${podNs} namespace`,
+          deployment: depInfo,
+          k8s: podInfo
+        });
       });
 
       res.json(enriched);
@@ -238,9 +352,11 @@ app.get('/api/services', (req, res) => {
 // 2. Global Cluster & System Metrics API
 app.get('/api/metrics', (req, res) => {
   const ns = sanitizeNs(req.query.ns);
+  const topCmd = ns === 'all' ? 'kubectl top pods -A --no-headers 2>/dev/null' : `kubectl top pods -n ${ns} --no-headers 2>/dev/null`;
+  const podsCmd = ns === 'all' ? 'kubectl get pods -A -o json 2>/dev/null' : `kubectl get pods -n ${ns} -o json 2>/dev/null`;
 
-  exec(`kubectl top pods -n ${ns} --no-headers 2>/dev/null`, (err, topOut) => {
-    exec(`kubectl get pods -n ${ns} -o json 2>/dev/null`, (err2, podsOut) => {
+  exec(topCmd, (err, topOut) => {
+    exec(podsCmd, { maxBuffer: 1024 * 1024 * 10 }, (err2, podsOut) => {
       let totalCpuMillicores = 0;
       let totalMemoryMiB = 0;
       let runningPods = 0;
@@ -252,10 +368,9 @@ app.get('/api/metrics', (req, res) => {
           const lines = topOut.split('\n').filter(Boolean);
           lines.forEach(line => {
             const parts = line.trim().split(/\s+/);
-            if (parts.length >= 3) {
-              const name = parts[0];
-              const cpuStr = parts[1];
-              const memStr = parts[2];
+            const cpuStr = ns === 'all' ? parts[2] : parts[1];
+            const memStr = ns === 'all' ? parts[3] : parts[2];
+            if (cpuStr && memStr) {
               const cpuVal = parseInt(cpuStr.replace('m', ''), 10) || 0;
               const memVal = parseInt(memStr.replace('Mi', '').replace('Gi', '1024'), 10) || 0;
               totalCpuMillicores += cpuVal;
@@ -266,12 +381,16 @@ app.get('/api/metrics', (req, res) => {
 
         if (podsOut) {
           const parsed = JSON.parse(podsOut);
-          totalPods = parsed.items.length;
-          parsed.items.forEach(p => {
+          const items = (ns === 'all')
+            ? parsed.items.filter(p => ['dev', 'prod', 'personal', 'shared'].includes(p.metadata.namespace))
+            : parsed.items;
+          totalPods = items.length;
+          items.forEach(p => {
             const isReady = p.status.containerStatuses?.every(c => c.ready) ?? false;
             if (isReady && p.status.phase === 'Running') runningPods++;
             podList.push({
               name: p.metadata.name,
+              namespace: p.metadata.namespace,
               app: p.metadata.labels?.app || 'system',
               status: p.status.phase,
               ready: isReady,
@@ -316,7 +435,9 @@ app.get('/api/metrics', (req, res) => {
 // 3. Kubernetes Events & Cluster Activity API
 app.get('/api/events', (req, res) => {
   const ns = sanitizeNs(req.query.ns);
-  const cmd = `kubectl get events -n ${ns} --sort-by='.metadata.creationTimestamp' -o json 2>/dev/null`;
+  const cmd = (ns === 'all')
+    ? `kubectl get events -A --sort-by='.metadata.creationTimestamp' -o json 2>/dev/null`
+    : `kubectl get events -n ${ns} --sort-by='.metadata.creationTimestamp' -o json 2>/dev/null`;
 
   exec(cmd, { maxBuffer: 1024 * 1024 * 5 }, (err, stdout) => {
     if (err || !stdout) {
@@ -328,6 +449,7 @@ app.get('/api/events', (req, res) => {
         type: e.type || 'Normal',
         reason: e.reason || 'Event',
         message: e.message || '',
+        namespace: e.metadata?.namespace || ns,
         component: e.involvedObject ? `${e.involvedObject.kind}/${e.involvedObject.name}` : 'Cluster',
         count: e.count || 1,
         firstTimestamp: e.firstTimestamp,
@@ -341,41 +463,54 @@ app.get('/api/events', (req, res) => {
   });
 });
 
+// Helper to resolve target namespace for a service
+function resolveTargetNamespace(service, requestedNs, targetNsOverride) {
+  if (targetNsOverride && ['dev', 'prod', 'shared', 'personal'].includes(targetNsOverride)) {
+    return targetNsOverride;
+  }
+  if (PERSONAL_SERVICE_IDS.includes(service)) return 'personal';
+  if (service === 'web-log-viewer' || service === 'jenkins') return 'shared';
+  if (service === 'ims-api-gateway') return 'dev';
+  if (service === 'ims-redis') return requestedNs === 'shared' ? 'shared' : (requestedNs === 'prod' ? 'prod' : 'dev');
+  if (requestedNs === 'all') return 'prod';
+  return sanitizeNs(requestedNs);
+}
+
 // 4. Pod / Deployment Actions (Restart, Scale Start/Stop)
 app.post('/api/action/restart', (req, res) => {
-  const { service, ns } = req.body;
-  const targetNs = (service === 'web-log-viewer' || service === 'jenkins' || service === 'ims-redis') ? 'shared' : sanitizeNs(ns);
+  const { service, ns, targetNs } = req.body;
   const sanitizedService = (service || '').replace(/[^a-zA-Z0-9_\-]/g, '');
+  const resolvedNs = resolveTargetNamespace(sanitizedService, ns, targetNs);
 
   if (!sanitizedService) {
     return res.status(400).json({ success: false, message: 'Invalid service name' });
   }
 
-  const cmd = `kubectl rollout restart deployment/${sanitizedService} -n ${targetNs}`;
+  const cmd = `kubectl rollout restart deployment/${sanitizedService} -n ${resolvedNs}`;
   exec(cmd, (err, stdout, stderr) => {
     if (err) {
       return res.status(500).json({ success: false, message: stderr || err.message });
     }
-    res.json({ success: true, message: `Rollout restart triggered for ${sanitizedService} in ${targetNs}` });
+    res.json({ success: true, message: `Rollout restart triggered for ${sanitizedService} in ${resolvedNs}` });
   });
 });
 
 app.post('/api/action/scale', (req, res) => {
-  const { service, ns, replicas } = req.body;
-  const targetNs = (service === 'web-log-viewer' || service === 'jenkins' || service === 'ims-redis') ? 'shared' : sanitizeNs(ns);
+  const { service, ns, targetNs, replicas } = req.body;
   const sanitizedService = (service || '').replace(/[^a-zA-Z0-9_\-]/g, '');
+  const resolvedNs = resolveTargetNamespace(sanitizedService, ns, targetNs);
   const count = parseInt(replicas, 10) === 0 ? 0 : 1;
 
   if (!sanitizedService) {
     return res.status(400).json({ success: false, message: 'Invalid service name' });
   }
 
-  const cmd = `kubectl scale deployment/${sanitizedService} --replicas=${count} -n ${targetNs}`;
+  const cmd = `kubectl scale deployment/${sanitizedService} --replicas=${count} -n ${resolvedNs}`;
   exec(cmd, (err, stdout, stderr) => {
     if (err) {
       return res.status(500).json({ success: false, message: stderr || err.message });
     }
-    res.json({ success: true, message: `Scaled ${sanitizedService} to ${count} replica(s) in ${targetNs}` });
+    res.json({ success: true, message: `Scaled ${sanitizedService} to ${count} replica(s) in ${resolvedNs}` });
   });
 });
 
@@ -386,37 +521,35 @@ app.get('/api/logs', (req, res) => {
   const pod = req.query.pod ? req.query.pod.replace(/[^a-zA-Z0-9_\-]/g, '') : '';
   const tail = parseInt(req.query.tail, 10) || 150;
   const sanitizedService = service.replace(/[^a-zA-Z0-9_\-]/g, '');
+  const requestedTargetNs = (req.query.targetNs || '').replace(/[^a-z]/g, '');
 
-  let primaryNs = ns;
-  if (['web-log-viewer', 'jenkins', 'ims-redis'].includes(sanitizedService)) {
-    primaryNs = 'shared';
-  } else if (sanitizedService === 'portfolio') {
-    primaryNs = 'personal';
-  }
+  const primaryNs = resolveTargetNamespace(sanitizedService, ns === 'all' ? (req.query.env === 'dev' ? 'dev' : 'prod') : ns, requestedTargetNs);
+  const fallbackNamespaces = [primaryNs, 'prod', 'dev', 'personal', 'shared'].filter((v, idx, arr) => arr.indexOf(v) === idx);
 
   const cmd = pod
-    ? `kubectl logs -n ${primaryNs} ${pod} --tail=${tail} --timestamps=true 2>/dev/null || kubectl logs -n dev ${pod} --tail=${tail} --timestamps=true 2>/dev/null || kubectl logs -n personal ${pod} --tail=${tail} --timestamps=true`
-    : `kubectl logs -n ${primaryNs} -l app=${sanitizedService} --tail=${tail} --timestamps=true 2>/dev/null || kubectl logs -n dev -l app=${sanitizedService} --tail=${tail} --timestamps=true 2>/dev/null || kubectl logs -n personal -l app=${sanitizedService} --tail=${tail} --timestamps=true 2>/dev/null || kubectl logs -n shared -l app=${sanitizedService} --tail=${tail} --timestamps=true`;
+    ? fallbackNamespaces.map(n => `kubectl logs -n ${n} ${pod} --tail=${tail} --timestamps=true 2>/dev/null`).join(' || ')
+    : fallbackNamespaces.map(n => `kubectl logs -n ${n} -l app=${sanitizedService} --tail=${tail} --timestamps=true --prefix=true 2>/dev/null`).join(' || ');
 
   exec(cmd, { maxBuffer: 1024 * 1024 * 5 }, (err, stdout, stderr) => {
     const lines = (stdout || '').split('\n').filter(Boolean);
     if (lines.length === 0) {
-      return res.json({ logs: [`No active logs recorded for ${sanitizedService}`] });
+      return res.json({ logs: [`No active logs recorded for ${sanitizedService} (checked namespaces: ${fallbackNamespaces.join(', ')})`] });
     }
-    res.json({ logs: lines });
+    res.json({ logs: lines, namespace: primaryNs });
   });
 });
 
 // 6. Trace & Cross-Service Flow Analyzer
 app.get('/api/trace', (req, res) => {
-  const ns = req.query.ns === 'prod' ? 'prod' : 'dev';
+  const ns = sanitizeNs(req.query.ns);
   const q = req.query.q || '';
   if (!q) return res.json({ flow: [], hops: [], errorSummary: null });
 
   const sanitized = q.replace(/[^a-zA-Z0-9_\-@.: /]/g, '');
-  const services = getServicesConfig(ns);
-  const appList = services.map(s => s.id).join(',');
-  const cmd = `kubectl logs -n ${ns} -l 'app in (${appList})' --prefix=true --timestamps=true --tail=2000 2>/dev/null | grep -i "${sanitized}" | sort -k 2`;
+  const services = getServicesConfig(ns, req.query.env === 'dev' ? 'dev' : 'prod');
+  const cmd = (ns === 'all')
+    ? `for n in prod dev personal shared; do kubectl logs -n "$n" --all-containers=true --prefix=true --timestamps=true --tail=800 2>/dev/null; done | grep -i "${sanitized}" | sort -k 2`
+    : `kubectl logs -n ${ns} --all-containers=true --prefix=true --timestamps=true --tail=2000 2>/dev/null | grep -i "${sanitized}" | sort -k 2`;
 
   exec(cmd, { maxBuffer: 1024 * 1024 * 10 }, (err, stdout, stderr) => {
     if (!stdout) return res.json({ flow: [], hops: [], errorSummary: null });
@@ -794,6 +927,71 @@ app.post('/api/ssl/sync-secrets', (req, res) => {
     res.json({
       success: !err,
       message: err ? 'Secret sync encountered an issue' : 'All Kubernetes TLS secrets synced successfully',
+      log: output
+    });
+  });
+});
+
+// 8. Safe Cluster Image & Data Cleanup APIs
+const CLEANUP_SCRIPT_PATH = path.join(__dirname, '..', 'scripts', 'cleanup-unused-images.sh');
+
+app.get('/api/cleanup/status', (req, res) => {
+  const statusCmd = `
+    chmod +x "${CLEANUP_SCRIPT_PATH}" 2>/dev/null || true;
+    echo "=== DISK ===";
+    df -h / | awk 'NR==2 {print $2 "|" $3 "|" $4 "|" $5}';
+    echo "=== DOCKER_COUNT ===";
+    (docker images -q 2>/dev/null | wc -l) || echo 0;
+    echo "=== CTR_COUNT ===";
+    ((k3s ctr -a /run/k3s/containerd/containerd.sock -n k8s.io images ls -q 2>/dev/null || ctr -a /run/k3s/containerd/containerd.sock -n k8s.io images ls -q 2>/dev/null || k3s ctr -n k8s.io images ls -q 2>/dev/null) | wc -l) || echo 0;
+    echo "=== DRY_RUN ===";
+    sh "${CLEANUP_SCRIPT_PATH}" --dry-run 2>&1 || true;
+  `;
+
+  exec(statusCmd, { maxBuffer: 1024 * 1024 * 5 }, (err, stdout, stderr) => {
+    const text = stdout || '';
+    const diskMatch = text.match(/=== DISK ===\s*([^\n]+)/);
+    const diskParts = diskMatch ? diskMatch[1].trim().split('|') : [];
+    const dockerMatch = text.match(/=== DOCKER_COUNT ===\s*(\d+)/);
+    const ctrMatch = text.match(/=== CTR_COUNT ===\s*(\d+)/);
+    const dryRunSplit = text.split('=== DRY_RUN ===');
+    const previewLog = (dryRunSplit[1] || text).trim();
+
+    res.json({
+      success: true,
+      disk: {
+        total: diskParts[0] || '--',
+        used: diskParts[1] || '--',
+        available: diskParts[2] || '--',
+        usedPercent: diskParts[3] || '--'
+      },
+      dockerImagesCount: parseInt(dockerMatch?.[1] || '0', 10),
+      containerdImagesCount: parseInt(ctrMatch?.[1] || '0', 10),
+      previewLog
+    });
+  });
+});
+
+app.post('/api/cleanup/run', (req, res) => {
+  const aggressive = Boolean(req.body?.aggressive);
+  const dryRun = Boolean(req.body?.dryRun);
+  const flags = [dryRun ? '--dry-run' : '', aggressive ? '--aggressive' : ''].filter(Boolean).join(' ');
+
+  const cmd = `chmod +x "${CLEANUP_SCRIPT_PATH}" 2>/dev/null || true; sh "${CLEANUP_SCRIPT_PATH}" ${flags}`;
+  exec(cmd, { maxBuffer: 1024 * 1024 * 10 }, (err, stdout, stderr) => {
+    const output = `${stdout || ''}\n${stderr || ''}`.trim();
+    const dockerRemovedMatch = output.match(/Removed Docker images:\s*(\d+)/);
+    const ctrRemovedMatch = output.match(/Removed Containerd images:\s*(\d+)/);
+    const diskAfterMatch = output.match(/Disk after:\s*([^\n]+)/);
+
+    res.status(err ? 500 : 200).json({
+      success: !err,
+      dryRun,
+      aggressive,
+      dockerRemoved: parseInt(dockerRemovedMatch?.[1] || '0', 10),
+      containerdRemoved: parseInt(ctrRemovedMatch?.[1] || '0', 10),
+      diskAfter: diskAfterMatch?.[1]?.trim() || '--',
+      message: err ? 'Cleanup encountered an error' : (dryRun ? 'Dry-run inspection complete' : 'Unused images & data cleaned safely without touching running pods'),
       log: output
     });
   });

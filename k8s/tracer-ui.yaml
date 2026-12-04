@@ -22,7 +22,7 @@ rules:
   resources: ["pods", "nodes"]
   verbs: ["get", "list"]
 - apiGroups: ["apps"]
-  resources: ["deployments", "deployments/scale"]
+  resources: ["deployments", "deployments/scale", "statefulsets", "daemonsets"]
   verbs: ["get", "list", "watch", "update", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -40,6 +40,91 @@ roleRef:
   kind: ClusterRole
   name: trace-ui-cluster-role
   apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-log-viewer
+  namespace: shared
+  labels:
+    app: web-log-viewer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: web-log-viewer
+  template:
+    metadata:
+      labels:
+        app: web-log-viewer
+    spec:
+      serviceAccountName: trace-ui-sa
+      containers:
+      - name: web-log-viewer
+        image: ims-trace-ui:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8888
+          name: http
+        volumeMounts:
+        - name: letsencrypt-certs
+          mountPath: /etc/letsencrypt
+          readOnly: false
+        - name: certbot-webroot
+          mountPath: /var/www/certbot
+          readOnly: false
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+        - name: k3s-run
+          mountPath: /run/k3s
+        - name: k3s-bin
+          mountPath: /usr/local/bin/k3s
+          readOnly: true
+        resources:
+          requests:
+            cpu: 20m
+            memory: 30Mi
+          limits:
+            cpu: 500m
+            memory: 350Mi
+      volumes:
+      - name: letsencrypt-certs
+        hostPath:
+          path: /etc/letsencrypt
+          type: DirectoryOrCreate
+      - name: certbot-webroot
+        hostPath:
+          path: /var/www/certbot
+          type: DirectoryOrCreate
+      - name: docker-sock
+        hostPath:
+          path: /var/run/docker.sock
+          type: Socket
+      - name: k3s-run
+        hostPath:
+          path: /run/k3s
+          type: Directory
+      - name: k3s-bin
+        hostPath:
+          path: /usr/local/bin/k3s
+          type: File
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-log-viewer
+  namespace: shared
+  labels:
+    app: web-log-viewer
+spec:
+  ports:
+  - port: 8888
+    targetPort: 8888
+    name: http
+  selector:
+    app: web-log-viewer
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -76,13 +161,20 @@ spec:
         - name: certbot-webroot
           mountPath: /var/www/certbot
           readOnly: false
+        - name: docker-sock
+          mountPath: /var/run/docker.sock
+        - name: k3s-run
+          mountPath: /run/k3s
+        - name: k3s-bin
+          mountPath: /usr/local/bin/k3s
+          readOnly: true
         resources:
           requests:
             cpu: 20m
             memory: 30Mi
           limits:
-            cpu: 300m
-            memory: 250Mi
+            cpu: 500m
+            memory: 350Mi
       volumes:
       - name: letsencrypt-certs
         hostPath:
@@ -92,6 +184,18 @@ spec:
         hostPath:
           path: /var/www/certbot
           type: DirectoryOrCreate
+      - name: docker-sock
+        hostPath:
+          path: /var/run/docker.sock
+          type: Socket
+      - name: k3s-run
+        hostPath:
+          path: /run/k3s
+          type: Directory
+      - name: k3s-bin
+        hostPath:
+          path: /usr/local/bin/k3s
+          type: File
 ---
 apiVersion: v1
 kind: Service

@@ -636,6 +636,7 @@
     <!-- Sub-Header Controls (Environment Selector & Nav Tabs) -->
     <div class="nav-sub-row">
       <div class="env-toggle">
+        <button class="env-btn" id="btn-env-all" onclick="switchNamespace('all')">ALL</button>
         <button class="env-btn active-dev" id="btn-env-dev" onclick="switchNamespace('dev')">DEV</button>
         <button class="env-btn" id="btn-env-prod" onclick="switchNamespace('prod')">PROD</button>
         <button class="env-btn" id="btn-env-shared" onclick="switchNamespace('shared')">SHARED</button>
@@ -650,6 +651,7 @@
         <div class="nav-tab" id="tab-events" onclick="switchTab('events')">📢 Activity</div>
         <div class="nav-tab" id="tab-stream" onclick="switchTab('stream')">📜 Logs</div>
         <div class="nav-tab" id="tab-flow" onclick="switchTab('flow')">🔍 Tracer</div>
+        <div class="nav-tab" id="tab-cleanup" onclick="switchTab('cleanup')">🧹 Cleanup</div>
       </nav>
     </div>
   </header>
@@ -815,26 +817,38 @@
               <option value="ims-main-backend">🏢 Main Backend (Port 8081)</option>
               <option value="ims-redis">⚡ Redis Cache (Port 6379)</option>
             </optgroup>
-            <optgroup label="Microservices">
+            <optgroup label="Backend Microservices">
               <option value="ims-catalog-service">📦 Catalog Service (Port 4002)</option>
               <option value="ims-inventory-service">🏭 Inventory Service (Port 4003)</option>
-              <option value="ims-sales-service">🧾 Sales Service (Port 4004)</option>
+              <option value="ims-sales-service">🧾 Sales & Orders (Port 4004)</option>
+              <option value="ims-purchase-service">🛒 Purchase & Suppliers (Port 4005)</option>
               <option value="ims-payment-service">💳 Payment Service (Port 4006)</option>
               <option value="ims-logistics-service">🚚 Logistics Service (Port 4007)</option>
               <option value="ims-communication-service">📬 Communication Service (Port 4008)</option>
-              <option value="ims-audit-service">🔍 Audit Service (Port 4009)</option>
+              <option value="ims-audit-service">🔍 Audit & Telemetry (Port 4009)</option>
+              <option value="ims-compliance-service">⚖️ Compliance & GST (Port 4010)</option>
+              <option value="ims-support-service">🎧 Support & Tickets (Port 4011)</option>
+              <option value="ims-announcement-service">📣 Announcements (Port 4012)</option>
+              <option value="ims-subscription-service">💎 Subscriptions (Port 4013)</option>
+              <option value="ims-lead-service">📈 Leads & Demos (Port 4014)</option>
             </optgroup>
-            <optgroup label="Frontends">
+            <optgroup label="Frontends & Landing">
               <option value="ims-admin-web">🖥️ Admin Portal (Port 3000)</option>
               <option value="ims-superadmin-web">👑 Superadmin Web (Port 3002)</option>
               <option value="ims-storefront-web">🛍️ Storefront Web (Port 3001)</option>
               <option value="ims-landing-page">🚀 Landing Page (Port 80)</option>
             </optgroup>
             <optgroup label="App Generator">
-              <option value="ims-generator-backend">⚙️ Generator Backend (Port 8005)</option>
+              <option value="ims-generator-backend">⚙️ Generator Backend (Port 8000)</option>
               <option value="ims-generator-frontend">📱 Generator Frontend (Port 3005)</option>
+              <option value="ims-generator-worker">🔨 Generator Build Worker</option>
             </optgroup>
-            <optgroup label="Infrastructure">
+            <optgroup label="Personal & OmniLife">
+              <option value="omnilife-backend">🌿 OmniLife Backend (Port 4000)</option>
+              <option value="omnilife-web">🧬 OmniLife Web (Port 80)</option>
+              <option value="portfolio">🎨 Portfolio Web (Port 3000)</option>
+            </optgroup>
+            <optgroup label="Shared Infrastructure">
               <option value="jenkins">🏗️ Jenkins CI/CD (Port 8080)</option>
               <option value="web-log-viewer">📊 Tracer & Hub (Port 8888)</option>
             </optgroup>
@@ -894,6 +908,50 @@
 
       <div id="traceResults" class="timeline">
         <!-- Trace timeline populated dynamically -->
+      </div>
+    </section>
+
+    <!-- TAB 7: STORAGE & IMAGE CLEANUP -->
+    <section id="view-cleanup" class="panel-container" style="display: none;">
+      <div class="section-header" style="flex-wrap: wrap; gap: 12px;">
+        <div>
+          <div class="section-title">🧹 Unused Image, Container & Data Cleanup</div>
+          <div class="section-desc">Safely deletes unused Docker & K3s containerd images, build cache, and finished pods — strictly preserving every image needed by running pods.</div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-action" onclick="loadCleanupStatus()">🔄 Scan Disk</button>
+          <button class="btn-action" onclick="runCleanup(false, true)">🔍 Dry-Run Preview</button>
+          <button class="btn-action restart" style="background: var(--primary); color: #fff;" onclick="runCleanup(false, false)">🧹 Clean Unused Images</button>
+          <button class="btn-action stop" onclick="runCleanup(true, false)">🔥 Deep Clean Cache & Unused Base</button>
+        </div>
+      </div>
+
+      <div class="metrics-banner" style="margin-bottom: 16px;">
+        <div class="metric-card">
+          <div class="metric-title">Node Disk Usage (/)</div>
+          <div class="metric-value-row">
+            <div class="metric-value" id="cleanup-disk-used">--</div>
+            <div class="metric-sub" id="cleanup-disk-free">-- free</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-title">Docker Images</div>
+          <div class="metric-value-row">
+            <div class="metric-value" id="cleanup-docker-count">--</div>
+            <div class="metric-sub">local tags</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-title">K3s Containerd Images</div>
+          <div class="metric-value-row">
+            <div class="metric-value" id="cleanup-ctr-count">--</div>
+            <div class="metric-sub">k8s.io store</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-terminal" id="cleanupTerminal" style="min-height: 320px;">
+        <div style="color:var(--text-muted)">Click "Scan Disk" or "Clean Unused Images" to inspect and reclaim unused container storage safely.</div>
       </div>
     </section>
 
@@ -1078,7 +1136,8 @@
 
   <!-- Client Script Logic -->
   <script>
-    var currentNamespace = 'dev';
+    var urlNs = new URLSearchParams(window.location.search).get('ns');
+    var currentNamespace = urlNs || 'all';
     var servicesData = [];
     var sslCertificates = [];
     var rawLogs = [];
@@ -1119,7 +1178,7 @@
     var touchStartY = 0;
     var touchEndX = 0;
     var touchEndY = 0;
-    var envList = ['dev', 'prod', 'shared', 'personal'];
+    var envList = ['all', 'dev', 'prod', 'shared', 'personal'];
 
     function initSwipeGestures() {
       var targetEl = document.body;
@@ -1170,9 +1229,9 @@
 
     function switchNamespace(ns) {
       currentNamespace = ns;
-      ['dev', 'prod', 'shared', 'personal'].forEach(function(n) {
+      ['all', 'dev', 'prod', 'shared', 'personal'].forEach(function(n) {
         var btn = document.getElementById('btn-env-' + n);
-        if (btn) btn.className = 'env-btn ' + (ns === n ? 'active-' + n : '');
+        if (btn) btn.className = 'env-btn ' + (ns === n ? 'active-' + (n === 'all' ? 'prod' : n) : '');
       });
 
       var activeBtn = document.getElementById('btn-env-' + ns);
@@ -1180,20 +1239,22 @@
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       }
 
-      var statusMap = { dev: 'Dev Active (.dev)', prod: 'Prod Active (.com)', shared: 'Shared Active', personal: 'Personal Active' };
+      var statusMap = { all: 'All Workloads', dev: 'Dev Active (.dev)', prod: 'Prod Active (.com)', shared: 'Shared Active', personal: 'Personal Active' };
       document.getElementById('clusterStatusText').innerText = statusMap[ns] || (ns.toUpperCase() + ' Active');
       
       var subtitle = document.getElementById('topologySubtitle');
       if (subtitle) {
-        var colors = { dev: '#0ea5e9', prod: '#10b981', shared: '#8b5cf6', personal: '#f59e0b' };
-        subtitle.innerHTML = 'Viewing <b style="color:' + (colors[ns] || '#0ea5e9') + '">' + ns.toUpperCase() + '</b> Namespace';
+        var colors = { all: '#10b981', dev: '#0ea5e9', prod: '#10b981', shared: '#8b5cf6', personal: '#f59e0b' };
+        subtitle.innerHTML = ns === 'all'
+          ? 'Viewing <b style="color:#10b981">ALL NAMESPACES</b> (Prod + Personal + Shared)'
+          : 'Viewing <b style="color:' + (colors[ns] || '#0ea5e9') + '">' + ns.toUpperCase() + '</b> Namespace';
       }
 
       refreshAll();
     }
 
     function switchTab(tab) {
-      ['topology', 'pods', 'ssl', 'events', 'stream', 'flow'].forEach(function(t) {
+      ['topology', 'pods', 'ssl', 'events', 'stream', 'flow', 'cleanup'].forEach(function(t) {
         var el = document.getElementById('tab-' + t);
         var view = document.getElementById('view-' + t);
         if (el) el.className = 'nav-tab ' + (t === tab ? 'active' : '');
@@ -1204,6 +1265,7 @@
       if (tab === 'stream') fetchServiceLogs();
       if (tab === 'events') loadEvents();
       if (tab === 'flow') executeTrace();
+      if (tab === 'cleanup') loadCleanupStatus();
     }
 
     async function refreshAll() {
@@ -1233,9 +1295,36 @@
       try {
         var res = await fetch('/api/services?ns=' + currentNamespace);
         servicesData = await res.json();
+        populateServiceSelect();
         renderTopology();
         renderPodsTable();
       } catch (e) {}
+    }
+
+    function populateServiceSelect() {
+      var select = document.getElementById('serviceSelect');
+      if (!select || !Array.isArray(servicesData) || servicesData.length === 0) return;
+      var prevVal = select.value;
+      var groups = {};
+      servicesData.forEach(function(s) {
+        var cat = s.category || 'Services';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(s);
+      });
+      var html = '';
+      Object.keys(groups).forEach(function(cat) {
+        html += '<optgroup label="' + escapeHtml(cat) + '">';
+        groups[cat].forEach(function(s) {
+          var nsLabel = (s.k8s && s.k8s.namespace) || s.targetNs || currentNamespace;
+          var portStr = s.port ? ' (:' + s.port + ')' : '';
+          html += '<option value="' + escapeHtml(s.id) + '" data-ns="' + escapeHtml(nsLabel) + '">' + (s.icon || '⚡') + ' ' + escapeHtml(s.name) + portStr + ' [' + escapeHtml(nsLabel) + ']</option>';
+        });
+        html += '</optgroup>';
+      });
+      select.innerHTML = html;
+      if (prevVal && Array.from(select.options).some(function(o) { return o.value === prevVal; })) {
+        select.value = prevVal;
+      }
     }
 
     async function loadEvents() {
@@ -1555,9 +1644,11 @@
           return;
         }
 
-        var isShared = s.isShared || s.env === 'GLOBAL';
-        var envTag = isShared ? '<span class="env-tag SHARED">SHARED</span>' : 
-                     (currentNamespace === 'prod' ? '<span class="env-tag PROD">PROD</span>' : '<span class="env-tag DEV">DEV</span>');
+        var envName = (s.env || (s.k8s && s.k8s.namespace) || currentNamespace).toUpperCase();
+        var isShared = s.isShared || envName === 'SHARED' || envName === 'GLOBAL';
+        var envTag = isShared ? '<span class="env-tag SHARED">SHARED</span>' :
+                     (envName === 'PERSONAL' ? '<span class="env-tag SHARED">PERSONAL</span>' :
+                     (envName === 'PROD' ? '<span class="env-tag PROD">PROD</span>' : '<span class="env-tag DEV">DEV</span>'));
 
         var status = s.k8s ? s.k8s.status : 'Stopped';
         var isRunning = status === 'Running';
@@ -1731,15 +1822,61 @@
       var term = document.getElementById('logTerminal');
       var tail = document.getElementById('tailCountSelect')?.value || '300';
       var s = select.value;
-      term.innerHTML = '<div style="color:var(--text-muted)">Fetching latest logs for ' + s + ' (' + currentNamespace + ')...</div>';
+      var selectedOpt = select.options[select.selectedIndex];
+      var targetNs = (selectedOpt && selectedOpt.getAttribute('data-ns')) || '';
+      if (targetNs.includes(' ')) targetNs = targetNs.split(' ')[0];
+      term.innerHTML = '<div style="color:var(--text-muted)">Fetching latest logs for ' + s + ' (' + (targetNs || currentNamespace) + ')...</div>';
 
       try {
-        var res = await fetch('/api/logs?service=' + encodeURIComponent(s) + '&ns=' + currentNamespace + '&tail=' + tail);
+        var url = '/api/logs?service=' + encodeURIComponent(s) + '&ns=' + currentNamespace + '&tail=' + tail + (targetNs ? '&targetNs=' + encodeURIComponent(targetNs) : '');
+        var res = await fetch(url);
         var data = await res.json();
         rawLogs = data.logs || [];
         renderFilteredLogs();
       } catch (err) {
         term.innerHTML = '<div style="color:var(--error)">Error fetching logs: ' + err.message + '</div>';
+      }
+    }
+
+    async function loadCleanupStatus() {
+      var term = document.getElementById('cleanupTerminal');
+      if (term) term.innerHTML = '<div style="color:var(--text-muted)">Scanning disk, Docker images, and K3s containerd image store...</div>';
+      try {
+        var res = await fetch('/api/cleanup/status');
+        var data = await res.json();
+        if (data.disk) {
+          document.getElementById('cleanup-disk-used').innerText = data.disk.used + ' (' + data.disk.usedPercent + ')';
+          document.getElementById('cleanup-disk-free').innerText = data.disk.available + ' free / ' + data.disk.total;
+        }
+        document.getElementById('cleanup-docker-count').innerText = data.dockerImagesCount ?? '--';
+        document.getElementById('cleanup-ctr-count').innerText = data.containerdImagesCount ?? '--';
+        if (term) {
+          term.innerHTML = '<pre style="margin:0; white-space:pre-wrap; font-family:var(--font-mono); font-size:12px;">' + escapeHtml(data.previewLog || 'Scan finished.') + '</pre>';
+        }
+      } catch (err) {
+        if (term) term.innerHTML = '<div style="color:var(--error)">Failed to inspect storage: ' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    async function runCleanup(aggressive, dryRun) {
+      var term = document.getElementById('cleanupTerminal');
+      if (term) term.innerHTML = '<div style="color:var(--primary)">Running safe cleanup (protecting all running pods)...</div>';
+      showToast(dryRun ? 'Running dry-run preview...' : 'Cleaning unused images & cache...');
+      try {
+        var res = await fetch('/api/cleanup/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ aggressive: !!aggressive, dryRun: !!dryRun })
+        });
+        var data = await res.json();
+        showToast(data.message || 'Cleanup complete', data.success ? 'success' : 'error');
+        if (term) {
+          term.innerHTML = '<pre style="margin:0; white-space:pre-wrap; font-family:var(--font-mono); font-size:12px;">' + escapeHtml(data.log || data.message) + '</pre>';
+        }
+        loadCleanupStatus();
+      } catch (err) {
+        showToast('Cleanup failed: ' + err.message, 'error');
+        if (term) term.innerHTML = '<div style="color:var(--error)">Cleanup failed: ' + escapeHtml(err.message) + '</div>';
       }
     }
 
@@ -1844,7 +1981,7 @@
 
     initTheme();
     initSwipeGestures();
-    refreshAll();
+    switchNamespace(currentNamespace);
     setInterval(refreshAll, 10000);
   </script>
 </body>
