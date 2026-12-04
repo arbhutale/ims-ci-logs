@@ -68,6 +68,15 @@ spec:
         ports:
         - containerPort: 8888
           name: http
+        env:
+        - name: AUTH_BACKEND_URL
+          value: "http://ims-main-backend.prod.svc.cluster.local:8081/api/auth"
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: ims-server-secrets
+              key: JWT_SECRET
+              optional: true
         volumeMounts:
         - name: letsencrypt-certs
           mountPath: /etc/letsencrypt
@@ -154,6 +163,15 @@ spec:
         - containerPort: 8888
           hostPort: 8888
           name: http
+        env:
+        - name: AUTH_BACKEND_URL
+          value: "http://ims-main-backend.dev.svc.cluster.local:8081/api/auth"
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: ims-server-secrets
+              key: JWT_SECRET
+              optional: true
         volumeMounts:
         - name: letsencrypt-certs
           mountPath: /etc/letsencrypt

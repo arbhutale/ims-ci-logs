@@ -2,7 +2,131 @@ const express = require('express');
 const { exec } = require('child_process');
 const path = require('path');
 const os = require('os');
+const http = require('http');
+const https = require('https');
+const jwt = require('jsonwebtoken');
 const app = express();
+
+const AUTH_BACKEND_URLS = [
+  process.env.AUTH_BACKEND_URL,
+  'http://ims-main-backend.prod.svc.cluster.local:8081/api/auth',
+  'http://ims-main-backend.dev.svc.cluster.local:8081/api/auth',
+].filter(Boolean);
+
+const authCache = new Map();
+
+function proxyJsonRequest(baseUrl, subPath, method, bodyObj, authHeader) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(baseUrl.replace(/\/$/, '') + subPath);
+    const transport = parsed.protocol === 'https:' ? https : http;
+    const payload = bodyObj ? JSON.stringify(bodyObj) : null;
+    const req = transport.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
+        path: parsed.pathname + parsed.search,
+        method,
+        timeout: 8000,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authHeader ? { Authorization: authHeader } : {}),
+          ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {}),
+        },
+      },
+      (res) => {
+        let raw = '';
+        res.on('data', (d) => (raw += d));
+        res.on('end', () => {
+          try {
+            resolve({ statusCode: res.statusCode, data: raw ? JSON.parse(raw) : {} });
+          } catch {
+            resolve({ statusCode: res.statusCode, data: { raw } });
+          }
+        });
+      }
+    );
+    req.on('timeout', () => { req.destroy(new Error('Auth request timed out')); });
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function callAuthBackend(subPath, method = 'GET', bodyObj = null, authHeader = null) {
+  let lastErr = null;
+  for (const base of AUTH_BACKEND_URLS) {
+    try {
+      return await proxyJsonRequest(base, subPath, method, bodyObj, authHeader);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Authentication backend unreachable');
+}
+
+async function resolveSessionUser(token) {
+  if (!token) return null;
+  if (process.env.JWT_SECRET) {
+    try {
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      return {
+        id: payload.sub,
+        name: payload.name || payload.email,
+        email: payload.email,
+        roles: payload.roles || [],
+        permissions: payload.permissions || [],
+        totpVerified: Boolean(payload.totpVerified),
+      };
+    } catch {
+      return null;
+    }
+  }
+  const cached = authCache.get(token);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.user;
+  }
+  try {
+    const out = await callAuthBackend('/me', 'GET', null, `Bearer ${token}`);
+    if (out.statusCode === 200 && out.data && out.data.email) {
+      authCache.set(token, { user: out.data, expiresAt: Date.now() + 60000 });
+      return out.data;
+    }
+  } catch {}
+  return null;
+}
+
+function userHasPermission(user, perms) {
+  if (!user) return false;
+  const roles = (user.roles || []).map((r) => String(r).toLowerCase());
+  if (roles.includes('superadmin')) return true;
+  const userPerms = user.permissions || [];
+  if (userPerms.includes('*')) return true;
+  return perms.some((p) => userPerms.includes(p));
+}
+
+function requireLogsAuth(...requiredPerms) {
+  return async (req, res, next) => {
+    const rawHeader = req.headers.authorization || '';
+    const token = rawHeader.startsWith('Bearer ')
+      ? rawHeader.slice(7).trim()
+      : (req.query.token ? String(req.query.token).trim() : '');
+    if (!token) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+    const user = await resolveSessionUser(token);
+    if (!user) {
+      return res.status(401).json({ success: false, error: 'Invalid or expired session' });
+    }
+    if (requiredPerms.length > 0 && !userHasPermission(user, requiredPerms)) {
+      return res.status(403).json({
+        success: false,
+        error: `Forbidden: requires ${requiredPerms.join(' or ')}`,
+      });
+    }
+    req.logsUser = user;
+    next();
+  };
+}
 
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res) => {
@@ -26,6 +150,45 @@ app.use((req, res, next) => {
   }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
+});
+
+// Public Health & Platform Auth Proxy (with Mandatory TOTP 2FA)
+app.get('/health', (_req, res) => {
+  res.json({ status: 'HEALTHY', service: 'web-log-viewer' });
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const out = await callAuthBackend('/login', 'POST', {
+      ...(req.body || {}),
+      portal: 'logs',
+    });
+    res.status(out.statusCode).json(out.data);
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Auth gateway unavailable' });
+  }
+});
+
+app.post('/api/auth/totp/setup-verify', async (req, res) => {
+  try {
+    const out = await callAuthBackend('/totp/setup-verify', 'POST', req.body || {});
+    res.status(out.statusCode).json(out.data);
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Auth gateway unavailable' });
+  }
+});
+
+app.post('/api/auth/totp/verify', async (req, res) => {
+  try {
+    const out = await callAuthBackend('/totp/verify', 'POST', req.body || {});
+    res.status(out.statusCode).json(out.data);
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Auth gateway unavailable' });
+  }
+});
+
+app.get('/api/auth/me', requireLogsAuth(), (req, res) => {
+  res.json({ success: true, user: req.logsUser });
 });
 
 function sanitizeNs(ns) {
@@ -132,7 +295,7 @@ function getAge(startTime) {
 }
 
 // 1. Get all services with live pod status, replicas, CPU/Memory metrics
-app.get('/api/services', (req, res) => {
+app.get('/api/services', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const allEnv = req.query.env === 'dev' ? 'dev' : 'prod';
   const services = getServicesConfig(ns, allEnv);
@@ -350,7 +513,7 @@ app.get('/api/services', (req, res) => {
 });
 
 // 2. Global Cluster & System Metrics API
-app.get('/api/metrics', (req, res) => {
+app.get('/api/metrics', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const topCmd = ns === 'all' ? 'kubectl top pods -A --no-headers 2>/dev/null' : `kubectl top pods -n ${ns} --no-headers 2>/dev/null`;
   const podsCmd = ns === 'all' ? 'kubectl get pods -A -o json 2>/dev/null' : `kubectl get pods -n ${ns} -o json 2>/dev/null`;
@@ -433,7 +596,7 @@ app.get('/api/metrics', (req, res) => {
 });
 
 // 3. Kubernetes Events & Cluster Activity API
-app.get('/api/events', (req, res) => {
+app.get('/api/events', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const cmd = (ns === 'all')
     ? `kubectl get events -A --sort-by='.metadata.creationTimestamp' -o json 2>/dev/null`
@@ -477,7 +640,7 @@ function resolveTargetNamespace(service, requestedNs, targetNsOverride) {
 }
 
 // 4. Pod / Deployment Actions (Restart, Scale Start/Stop)
-app.post('/api/action/restart', (req, res) => {
+app.post('/api/action/restart', requireLogsAuth('cluster.ops'), (req, res) => {
   const { service, ns, targetNs } = req.body;
   const sanitizedService = (service || '').replace(/[^a-zA-Z0-9_\-]/g, '');
   const resolvedNs = resolveTargetNamespace(sanitizedService, ns, targetNs);
@@ -495,7 +658,7 @@ app.post('/api/action/restart', (req, res) => {
   });
 });
 
-app.post('/api/action/scale', (req, res) => {
+app.post('/api/action/scale', requireLogsAuth('cluster.ops'), (req, res) => {
   const { service, ns, targetNs, replicas } = req.body;
   const sanitizedService = (service || '').replace(/[^a-zA-Z0-9_\-]/g, '');
   const resolvedNs = resolveTargetNamespace(sanitizedService, ns, targetNs);
@@ -515,13 +678,15 @@ app.post('/api/action/scale', (req, res) => {
 });
 
 // 5. Log Streamer Endpoint
-app.get('/api/logs', (req, res) => {
+app.get('/api/logs', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const service = req.query.service || 'ims-api-gateway';
   const pod = req.query.pod ? req.query.pod.replace(/[^a-zA-Z0-9_\-]/g, '') : '';
-  const tail = parseInt(req.query.tail, 10) || 150;
+  const tail = Math.min(2000, Math.max(20, parseInt(req.query.tail, 10) || 200));
   const sanitizedService = service.replace(/[^a-zA-Z0-9_\-]/g, '');
   const requestedTargetNs = (req.query.targetNs || '').replace(/[^a-z]/g, '');
+  const levelFilter = String(req.query.level || 'ALL').toUpperCase();
+  const searchQuery = String(req.query.search || '').trim().toLowerCase();
 
   const primaryNs = resolveTargetNamespace(sanitizedService, ns === 'all' ? (req.query.env === 'dev' ? 'dev' : 'prod') : ns, requestedTargetNs);
   const fallbackNamespaces = [primaryNs, 'prod', 'dev', 'personal', 'shared'].filter((v, idx, arr) => arr.indexOf(v) === idx);
@@ -530,17 +695,31 @@ app.get('/api/logs', (req, res) => {
     ? fallbackNamespaces.map(n => `kubectl logs -n ${n} ${pod} --tail=${tail} --timestamps=true 2>/dev/null`).join(' || ')
     : fallbackNamespaces.map(n => `kubectl logs -n ${n} -l app=${sanitizedService} --tail=${tail} --timestamps=true --prefix=true 2>/dev/null`).join(' || ');
 
-  exec(cmd, { maxBuffer: 1024 * 1024 * 5 }, (err, stdout, stderr) => {
-    const lines = (stdout || '').split('\n').filter(Boolean);
-    if (lines.length === 0) {
-      return res.json({ logs: [`No active logs recorded for ${sanitizedService} (checked namespaces: ${fallbackNamespaces.join(', ')})`] });
+  exec(cmd, { maxBuffer: 1024 * 1024 * 8 }, (err, stdout) => {
+    let lines = (stdout || '').split('\n').filter(Boolean);
+    const totalCount = lines.length;
+    if (levelFilter === 'ERROR') {
+      lines = lines.filter((l) => /error|fail|exception|fatal|unauthorized|\s5\d\d\s|\s40[134]\s/i.test(l));
+    } else if (levelFilter === 'WARN') {
+      lines = lines.filter((l) => /warn|retry|deprecated|timeout|error|fail/i.test(l));
     }
-    res.json({ logs: lines, namespace: primaryNs });
+    if (searchQuery) {
+      lines = lines.filter((l) => l.toLowerCase().includes(searchQuery));
+    }
+    if (totalCount === 0) {
+      return res.json({
+        logs: [`No active logs recorded for ${sanitizedService} (checked namespaces: ${fallbackNamespaces.join(', ')})`],
+        namespace: primaryNs,
+        totalCount: 0,
+        matchedCount: 0,
+      });
+    }
+    res.json({ logs: lines, namespace: primaryNs, totalCount, matchedCount: lines.length });
   });
 });
 
 // 6. Trace & Cross-Service Flow Analyzer
-app.get('/api/trace', (req, res) => {
+app.get('/api/trace', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const q = req.query.q || '';
   if (!q) return res.json({ flow: [], hops: [], errorSummary: null });
@@ -613,7 +792,7 @@ app.get('/api/trace', (req, res) => {
 });
 
 // 7. SSL & TLS Certificate Management APIs
-app.get('/api/ssl/certificates', (req, res) => {
+app.get('/api/ssl/certificates', requireLogsAuth('logs.view', 'ssl.manage', 'cluster.ops'), (req, res) => {
   // Inspect both LetsEncrypt files and Kubernetes TLS secrets
   const inspectCmd = `
     echo "=== FILES ===";
@@ -737,7 +916,7 @@ app.get('/api/ssl/certificates', (req, res) => {
 });
 
 // Trigger Let's Encrypt renewal & sync to K8s secrets
-app.post('/api/ssl/renew', (req, res) => {
+app.post('/api/ssl/renew', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
   const { domain, force } = req.body;
   const targetDomain = (domain || '').trim().replace(/[^a-zA-Z0-9_\-\.]/g, '');
   const forceFlag = force ? '--force-renewal' : '';
@@ -781,7 +960,7 @@ app.post('/api/ssl/renew', (req, res) => {
 });
 
 // Issue new SSL certificate or expand existing with custom domains
-app.post('/api/ssl/issue', (req, res) => {
+app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
   const { certName, domains, email, secretName, challengeType } = req.body;
   const cleanCertName = (certName || 'smartseth.dev').trim().replace(/[^a-zA-Z0-9_\-\.]/g, '');
   const cleanEmail = (email || 'admin@smartseth.com').trim();
@@ -874,7 +1053,7 @@ app.post('/api/ssl/issue', (req, res) => {
 });
 
 // Sync existing host certs to Kubernetes secrets without regenerating
-app.post('/api/ssl/sync-secrets', (req, res) => {
+app.post('/api/ssl/sync-secrets', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
   const syncScript = `
     echo "=== Syncing Let's Encrypt certificates to Kubernetes secrets ===";
     for d in smartseth.dev smartseth.com ar.bhutale.in; do
@@ -935,7 +1114,7 @@ app.post('/api/ssl/sync-secrets', (req, res) => {
 // 8. Safe Cluster Image & Data Cleanup APIs
 const CLEANUP_SCRIPT_PATH = path.join(__dirname, '..', 'scripts', 'cleanup-unused-images.sh');
 
-app.get('/api/cleanup/status', (req, res) => {
+app.get('/api/cleanup/status', requireLogsAuth('logs.view', 'cluster.ops'), (req, res) => {
   const statusCmd = `
     chmod +x "${CLEANUP_SCRIPT_PATH}" 2>/dev/null || true;
     echo "=== DISK ===";
@@ -972,7 +1151,7 @@ app.get('/api/cleanup/status', (req, res) => {
   });
 });
 
-app.post('/api/cleanup/run', (req, res) => {
+app.post('/api/cleanup/run', requireLogsAuth('cluster.ops'), (req, res) => {
   const aggressive = Boolean(req.body?.aggressive);
   const dryRun = Boolean(req.body?.dryRun);
   const flags = [dryRun ? '--dry-run' : '', aggressive ? '--aggressive' : ''].filter(Boolean).join(' ');

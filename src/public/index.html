@@ -2,1987 +2,1475 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SmartSeth | Cluster Observability, Pod & SSL Manager</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMS Observability &amp; Cluster Logs Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* ==========================================================================
-       THEME DESIGN SYSTEM (DARK & LIGHT MODE)
-       ========================================================================== */
     :root {
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --primary-subtle: rgba(99, 102, 241, 0.12);
-      --accent: #0ea5e9;
-      --accent-hover: #0284c7;
-      --success: #10b981;
-      --success-subtle: rgba(16, 185, 129, 0.14);
-      --warn: #f59e0b;
-      --warn-subtle: rgba(245, 158, 11, 0.14);
-      --error: #ef4444;
-      --error-subtle: rgba(239, 68, 68, 0.14);
-      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-      --radius-sm: 8px;
-      --radius-md: 12px;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --secondary: #38BDF8;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --radius: 12px;
       --radius-lg: 16px;
-      --radius-xl: 20px;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.15);
-      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --sidebar-w: 256px;
+      --topbar-h: 64px;
     }
 
-    [data-theme="dark"] {
-      --bg-base: #06090e;
-      --bg-surface: #0c111a;
-      --bg-card: #111827;
-      --bg-card-hover: #172133;
-      --bg-input: #090d16;
-      --bg-elevated: #1e293b;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --border-focus: #6366f1;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --nav-bg: rgba(12, 17, 26, 0.88);
-      --terminal-bg: #05070a;
-      --terminal-text: #e2e8f0;
-      --terminal-border: rgba(255, 255, 255, 0.08);
-      --table-hover: rgba(255, 255, 255, 0.03);
-      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-      --glow-color: rgba(99, 102, 241, 0.3);
+    html[data-theme="dark"] {
+      --bg: #0B1220;
+      --surface: #162235;
+      --surface-2: #1E2E48;
+      --surface-hover: #253655;
+      --border: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.28);
+      --text: #F8FAFC;
+      --text-2: #CBD5E1;
+      --muted: #94A3B8;
+      --term-bg: #070C17;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
 
-    [data-theme="light"] {
-      --bg-base: #f1f5f9;
-      --bg-surface: #ffffff;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f8fafc;
-      --bg-input: #f8fafc;
-      --bg-elevated: #e2e8f0;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --border-focus: #6366f1;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --text-dim: #94a3b8;
-      --nav-bg: rgba(255, 255, 255, 0.9);
-      --terminal-bg: #0f172a;
-      --terminal-text: #f8fafc;
-      --terminal-border: #1e293b;
-      --table-hover: #f8fafc;
-      --card-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
-      --glow-color: rgba(99, 102, 241, 0.15);
+    html[data-theme="light"] {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-2: #F1F5F9;
+      --surface-hover: #E2E8F0;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --text-2: #334155;
+      --muted: #64748B;
+      --term-bg: #0F172A;
+      --shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      min-height: 100vh;
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: var(--font-main);
-      font-size: 14px;
-      line-height: 1.5;
-      transition: background-color 0.25s ease, color 0.25s ease;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display { font-family: 'Outfit', 'Inter', sans-serif; }
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Shared Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: all 0.16s ease;
+      font-family: inherit;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1D4ED8, #1E40AF);
+      transform: translateY(-1px);
+    }
+    .btn-success { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); color: #10B981; }
+    .btn-warning { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); color: #F59E0B; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); color: #EF4444; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .input, .select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
     }
 
-    /* Top Navigation Bar */
-    /* Header Navbar Layout */
-    .navbar {
-      background: var(--nav-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      padding: 10px 20px;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+    }
+    .badge-blue { background: rgba(37, 99, 235, 0.15); color: #60A5FA; border-color: rgba(37, 99, 235, 0.3); }
+    .badge-sky { background: rgba(56, 189, 248, 0.15); color: #38BDF8; border-color: rgba(56, 189, 248, 0.3); }
+    .badge-green { background: rgba(16, 185, 129, 0.14); color: #10B981; border-color: rgba(16, 185, 129, 0.3); }
+    .badge-amber { background: rgba(245, 158, 11, 0.14); color: #F59E0B; border-color: rgba(245, 158, 11, 0.3); }
+    .badge-red { background: rgba(239, 68, 68, 0.14); color: #EF4444; border-color: rgba(239, 68, 68, 0.3); }
+
+    /* Auth Gate Screen */
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.2), transparent 40%),
+        radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.14), transparent 45%),
+        var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+    }
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563EB, #38BDF8);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+    .auth-error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      color: #FCA5A5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    html[data-theme="light"] .auth-error { color: #B91C1C; }
+    .qr-box {
+      background: #FFFFFF;
+      padding: 14px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #E2E8F0;
+      margin: 12px auto;
+    }
+    .recovery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .recovery-code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: none;
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      transition: var(--transition);
+      z-index: 40;
+      transition: transform 0.2s ease;
     }
-    .nav-top-row {
+    .sidebar-brand {
+      height: var(--topbar-h);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 0 10px 6px;
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(56, 189, 248, 0.28);
+      color: #60A5FA;
+      font-weight: 600;
+    }
+    html[data-theme="light"] .nav-item.active {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      color: #2563EB;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .main-area {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: var(--topbar-h);
+      background: rgba(22, 34, 53, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      width: 100%;
     }
-    .nav-sub-row {
+    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
+
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mobile-menu-btn { display: none; }
+
+    .content { padding: 20px 22px 28px; flex: 1; display: flex; flex-direction: column; gap: 18px; }
+    .view-panel { display: none; flex-direction: column; gap: 16px; }
+    .view-panel.active { display: flex; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-family: 'Outfit', sans-serif; font-size: 26px; font-weight: 800; line-height: 1.1; }
+
+    /* Live Logs Split Workspace */
+    .logs-workspace {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 16px;
+      min-height: calc(100vh - 140px);
+    }
+    .service-rail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-height: calc(100vh - 140px);
+    }
+    .service-rail-header { padding: 12px; border-bottom: 1px solid var(--border); }
+    .service-rail-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+    .cat-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--secondary); letter-spacing: 0.06em; padding: 2px 6px; }
+    .svc-item {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .brand-box { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; flex-shrink: 0; }
-    .brand-logo {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, #6366f1, #0ea5e9);
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
-      box-shadow: 0 4px 14px var(--glow-color); flex-shrink: 0;
-    }
-    .brand-text { display: flex; flex-direction: column; }
-    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; line-height: 1.2; }
-    .brand-subtitle { font-weight: 500; color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
-
-    .env-toggle {
-      display: inline-flex; background: var(--bg-input);
-      border: 1px solid var(--border); border-radius: 30px; padding: 3px; gap: 2px;
-      flex-shrink: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    }
-    .env-toggle::-webkit-scrollbar { display: none; }
-    .env-btn {
-      background: transparent; border: none; padding: 5px 12px; border-radius: 20px;
-      font-size: 11px; font-weight: 700; color: var(--text-muted); cursor: pointer; transition: var(--transition);
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .env-btn.active-dev {
-      background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; box-shadow: 0 2px 10px rgba(14, 165, 233, 0.4);
-    }
-    .env-btn.active-prod {
-      background: linear-gradient(135deg, #059669, #047857); color: #fff; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
-    }
-    .env-btn.active-shared {
-      background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 2px 10px rgba(139, 92, 246, 0.4);
-    }
-    .env-btn.active-personal {
-      background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
-    }
-
-    .nav-tabs {
-      display: flex; gap: 4px; background: var(--bg-input); padding: 3px;
-      border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none;
-      flex-shrink: 0; -webkit-overflow-scrolling: touch; flex: 1;
-    }
-    .nav-tabs::-webkit-scrollbar { display: none; }
-    .nav-tab {
-      padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-      color: var(--text-muted); cursor: pointer; transition: var(--transition);
-      display: flex; align-items: center; gap: 6px; white-space: nowrap; user-select: none; flex-shrink: 0;
-    }
-    .nav-tab:hover { color: var(--text-main); background: rgba(99, 102, 241, 0.08); }
-    .nav-tab.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
-
-    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .live-badge {
-      display: flex; align-items: center; gap: 6px; background: var(--success-subtle);
-      border: 1px solid rgba(16, 185, 129, 0.3); padding: 5px 10px; border-radius: 20px;
-      font-size: 11px; font-weight: 700; color: var(--success); white-space: nowrap; flex-shrink: 0;
-    }
-    .pulse-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--success);
-      box-shadow: 0 0 8px var(--success); animation: pulseAnim 2s infinite;
-    }
-    @keyframes pulseAnim { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-    .btn-icon {
-      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main);
-      width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center;
-      justify-content: center; cursor: pointer; font-size: 15px; transition: var(--transition); flex-shrink: 0;
-    }
-    .btn-icon:hover { background: var(--bg-elevated); border-color: var(--border-strong); transform: translateY(-1px); }
-
-    /* Main Container */
-    .main-container {
-      max-width: 1600px; width: 100%; margin: 0 auto; padding: 20px;
-      display: flex; flex-direction: column; gap: 20px;
-    }
-
-    /* Metrics Grid */
-    .metrics-banner {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
-    }
-    .metric-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; position: relative;
-      overflow: hidden; box-shadow: var(--card-shadow); transition: var(--transition);
-    }
-    .metric-card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, var(--primary), var(--accent));
-    }
-    .metric-card.success-accent::before { background: linear-gradient(90deg, #10b981, #059669); }
-    .metric-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
-    .metric-value-row { display: flex; align-items: baseline; justify-content: space-between; }
-    .metric-value { font-size: 22px; font-weight: 800; font-family: var(--font-mono); color: var(--text-main); }
-    .metric-sub { font-size: 12px; color: var(--accent); font-weight: 700; font-family: var(--font-mono); }
-    .metric-progress { height: 4px; background: var(--bg-input); border-radius: 4px; overflow: hidden; margin-top: 4px; }
-    .metric-progress-bar { height: 100%; background: var(--primary); transition: width 0.4s ease; }
-
-    /* Panels */
-    .panel-container {
-      background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--card-shadow);
-    }
-    .section-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
-    }
-    .section-title { font-size: 17px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
-    .section-desc { font-size: 12px; color: var(--text-muted); }
-
-    .filter-bar { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
-    .search-input {
-      background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 8px 14px; color: var(--text-main); font-size: 13px; min-width: 240px; outline: none; transition: var(--transition);
-    }
-    .search-input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
-
-    /* Topology Grid */
-    .topology-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
-    .service-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-      transition: var(--transition); box-shadow: var(--shadow-sm);
-    }
-    .service-card:hover { border-color: rgba(99, 102, 241, 0.4); transform: translateY(-2px); box-shadow: var(--shadow-md); }
-    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .card-icon-title { display: flex; align-items: center; gap: 10px; }
-    .service-icon {
-      font-size: 22px; width: 40px; height: 40px; border-radius: 10px;
-      background: var(--bg-input); display: flex; align-items: center; justify-content: center;
-      border: 1px solid var(--border); flex-shrink: 0;
-    }
-    .service-name { font-weight: 700; font-size: 14.5px; color: var(--text-main); }
-    .service-category { font-size: 11px; color: var(--text-muted); }
-
-    .badge-group { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-    .status-badge {
-      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
-      display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono);
-    }
-    .status-badge.Running, .status-badge.Valid { background: var(--success-subtle); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .status-badge.Stopped { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.3); }
-    .status-badge.Pending, .status-badge.ExpiringSoon { background: var(--warn-subtle); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.3); }
-    .status-badge.Failed, .status-badge.Expired { background: var(--error-subtle); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    .env-tag { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; }
-    .env-tag.DEV { background: rgba(14, 165, 233, 0.15); color: #0284c7; border: 1px solid rgba(14, 165, 233, 0.3); }
-    .env-tag.PROD { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .env-tag.SHARED { background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); }
-
-    .service-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
-    .service-domain-row {
-      display: flex; align-items: center; justify-content: space-between;
-      background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 6px 10px; font-size: 11.5px; font-family: var(--font-mono);
-    }
-    .domain-url { color: var(--accent); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; font-weight: 600; }
-    .domain-url:hover { text-decoration: underline; }
-    .btn-copy { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 2px 4px; }
-    .btn-copy:hover { color: var(--text-main); }
-
-    .resource-row {
-      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;
-      background: var(--bg-input); padding: 7px 10px; border-radius: var(--radius-sm);
-      font-size: 11px; font-family: var(--font-mono);
-    }
-    .resource-col { display: flex; flex-direction: column; gap: 1px; }
-    .resource-label { color: var(--text-dim); font-size: 9.5px; text-transform: uppercase; font-weight: 600; }
-    .resource-val { color: var(--text-main); font-weight: 700; }
-
-    .card-actions { display: flex; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
-    .btn-action {
-      flex: 1; padding: 6px 10px; border-radius: var(--radius-sm); font-size: 11.5px; font-weight: 600;
-      border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-main);
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-      transition: var(--transition); white-space: nowrap;
-    }
-    .btn-action:hover { background: var(--border-strong); }
-    .btn-action.restart:hover { background: rgba(99, 102, 241, 0.2); color: #6366f1; border-color: #6366f1; }
-    .btn-action.stop:hover { background: rgba(239, 68, 68, 0.2); color: #ef4444; border-color: #ef4444; }
-    .btn-action.start:hover { background: rgba(16, 185, 129, 0.2); color: #10b981; border-color: #10b981; }
-
-    /* Tables */
-    .table-wrapper { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
-    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-    .data-table th {
-      background: var(--bg-input); padding: 12px 14px; color: var(--text-muted); font-weight: 700;
-      text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); white-space: nowrap;
-    }
-    .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-main); vertical-align: middle; }
-    .data-table tr:hover td { background: var(--table-hover); }
-    .mobile-pods-list { display: none; flex-direction: column; gap: 12px; }
-
-    /* Streamer */
-    .streamer-toolbar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      margin-bottom: 14px; background: var(--bg-input); padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border);
-    }
-    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .select-dropdown {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 7px 12px; color: var(--text-main); font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer;
-    }
-    .log-filter-btn {
-      padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
-      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); cursor: pointer; transition: var(--transition);
-    }
-    .log-filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .log-terminal {
-      background: var(--terminal-bg); border: 1px solid var(--terminal-border); border-radius: var(--radius-md);
-      padding: 16px; height: 600px; overflow-y: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
-      color: var(--terminal-text); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
-    }
-    .log-line { white-space: pre-wrap; word-break: break-all; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.02); }
-    .log-line.err { color: #f87171; background: rgba(239, 68, 68, 0.08); font-weight: 600; }
-    .log-line.warn { color: #fbbf24; background: rgba(245, 158, 11, 0.08); }
-    .log-line.succ { color: #34d399; }
-
-    /* Flow & SSL Cards */
-    .quick-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
-    .chip {
-      background: var(--bg-elevated); border: 1px solid var(--border); padding: 4px 10px;
-      border-radius: 20px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: var(--transition);
-    }
-    .chip:hover { background: var(--border-strong); color: var(--text-main); }
-
-    .timeline { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-    .timeline-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-sm);
-    }
-    .timeline-card.error { border-left: 4px solid var(--error); background: var(--error-subtle); }
-    .timeline-card.warn { border-left: 4px solid var(--warn); }
-    .timeline-card.success { border-left: 4px solid var(--success); }
-
-    /* SSL Grid & Domain Manager */
-    .ssl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 14px; }
-    .ssl-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);
-      padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--card-shadow);
-      position: relative; overflow: hidden;
-    }
-    .ssl-card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, #10b981, #0ea5e9);
-    }
-    .san-tags-container {
-      display: flex; flex-wrap: wrap; gap: 5px; max-height: 120px; overflow-y: auto; padding: 4px 0;
-    }
-    .san-tag {
-      background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px;
-      padding: 2px 7px; font-size: 11px; font-family: var(--font-mono); color: var(--text-muted);
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .san-tag.interactive {
-      background: rgba(14, 165, 233, 0.12); border-color: rgba(14, 165, 233, 0.3);
-      color: var(--primary); font-weight: 600; padding: 4px 9px;
-    }
-    .san-tag.interactive .tag-remove {
-      cursor: pointer; opacity: 0.6; font-size: 13px; line-height: 1;
-    }
-    .san-tag.interactive .tag-remove:hover {
-      opacity: 1; color: var(--error);
-    }
-    .preset-group {
-      margin-bottom: 12px;
-    }
-    .preset-label {
-      font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
-    }
-    .preset-chips {
-      display: flex; flex-wrap: wrap; gap: 6px;
-    }
-    .preset-chip {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px;
-      padding: 4px 10px; font-size: 11.5px; font-weight: 600; color: var(--text-main);
-      cursor: pointer; transition: all 0.2s; user-select: none;
-    }
-    .preset-chip:hover {
-      border-color: var(--primary); color: var(--primary); transform: translateY(-1px);
-    }
-    .preset-chip.selected {
-      background: var(--primary); border-color: var(--primary); color: #fff;
-    }
-    .form-row {
-      display: flex; gap: 10px; align-items: center;
-    }
-    .form-group {
-      display: flex; flex-direction: column; gap: 5px; flex: 1;
-    }
-    .form-label {
-      font-size: 11.5px; font-weight: 700; color: var(--text-muted);
-    }
-
-    /* Modal */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px);
-      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
-    }
-    .modal-box {
-      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
-      max-width: 650px; width: 100%; padding: 24px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 16px;
-      max-height: 90vh; overflow-y: auto;
-    }
-
-    /* Toasts */
-    .toast-container {
-      position: fixed; bottom: 20px; right: 20px; z-index: 1000;
-      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
-    }
-    .toast {
-      background: var(--bg-card); border: 1px solid var(--border); padding: 10px 16px;
-      border-radius: var(--radius-md); color: var(--text-main); font-size: 12.5px; font-weight: 600;
-      box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 8px; pointer-events: auto; animation: toastIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .toast.success { border-left: 4px solid var(--success); }
-    .toast.error { border-left: 4px solid var(--error); }
-    @keyframes toastIn { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-    /* App Footer Styling */
-    .app-footer {
-      background: var(--bg-surface);
-      border-top: 1px solid var(--border);
-      margin-top: 40px;
-      padding: 24px 20px;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      transition: var(--transition);
-    }
-    .footer-container {
-      max-width: 1600px;
-      margin: 0 auto;
-      display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 20px;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .svc-item:hover { background: var(--surface-2); }
+    .svc-item.active {
+      background: rgba(37, 99, 235, 0.18);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .svc-meta { font-size: 11px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: #10B981; box-shadow: 0 0 8px #10B981; }
+    .dot-amber { background: #F59E0B; }
+    .dot-red { background: #EF4444; box-shadow: 0 0 8px #EF4444; }
+
+    .log-viewer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-height: calc(100vh - 140px);
+    }
+    .log-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
       flex-wrap: wrap;
-    }
-    .footer-left {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .footer-brand {
-      display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      color: var(--text-main);
-      font-size: 14px;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .footer-logo {
-      color: #6366f1;
-    }
-    .footer-desc {
+    .level-pills { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+    .level-pill {
+      padding: 5px 10px;
+      border-radius: 7px;
       font-size: 11.5px;
-      color: var(--text-muted);
-      max-width: 450px;
-      line-height: 1.4;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
     }
-    .footer-middle {
+    .level-pill.active { background: var(--primary); color: #fff; }
+    .terminal {
+      flex: 1;
+      overflow: auto;
+      background: var(--term-bg);
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.2px;
+      line-height: 1.65;
+      color: #E2E8F0;
+    }
+    .log-line { padding: 2px 6px; border-radius: 5px; white-space: pre-wrap; word-break: break-word; }
+    .log-line:hover { background: rgba(255, 255, 255, 0.04); }
+    .log-err { color: #FCA5A5; background: rgba(239, 68, 68, 0.09); border-left: 2px solid #EF4444; }
+    .log-warn { color: #FCD34D; background: rgba(245, 158, 11, 0.07); border-left: 2px solid #F59E0B; }
+    .log-ok { color: #6EE7B7; }
+    .log-ts { color: #64748B; }
+    mark.hl { background: rgba(56, 189, 248, 0.35); color: #FFFFFF; padding: 0 2px; border-radius: 3px; }
+
+    /* Pod Health Grid */
+    .pods-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .pod-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
-    .footer-status-pill {
+
+    /* Events Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+
+    /* Trace Hops */
+    .hops-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .hop-chip {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12.5px;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--success-subtle);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--success);
-    }
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 6px var(--success);
-    }
-    .footer-links {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .footer-link {
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 11.5px;
-      transition: var(--transition);
-    }
-    .footer-link:hover {
-      color: var(--primary);
-      text-decoration: underline;
-    }
-    .footer-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-      text-align: right;
-    }
-    .footer-copyright {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-    .footer-version {
-      font-size: 10.5px;
-      font-family: var(--font-mono);
-      color: var(--text-dim);
     }
 
-    /* Mobile Responsive Breakpoints */
-    @media (min-width: 1100px) {
-      .navbar { flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 24px; }
-      .nav-top-row { width: auto; justify-content: flex-start; }
-      .nav-sub-row { width: auto; flex: 1; justify-content: space-between; }
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 90;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      max-width: 380px;
     }
-    @media (max-width: 1099px) {
-      .navbar { padding: 10px 14px; gap: 8px; width: 100%; box-sizing: border-box; }
-      .nav-sub-row { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; box-sizing: border-box; }
-      .env-toggle { width: 100%; max-width: 100%; box-sizing: border-box; justify-content: space-between; }
-      .nav-tabs { width: 100%; max-width: 100%; box-sizing: border-box; justify-content: flex-start; overflow-x: auto; }
-    }
-    @media (max-width: 640px) {
-      .navbar { padding: 8px 10px; gap: 6px; width: 100%; max-width: 100vw; box-sizing: border-box; }
-      .brand-subtitle { display: none; }
-      .brand-logo { width: 32px; height: 32px; font-size: 16px; }
-      .brand-title { font-size: 13.5px; }
-      .live-badge { font-size: 10px; padding: 4px 8px; }
-      .btn-icon { width: 32px; height: 32px; font-size: 14px; border-radius: 8px; }
-      .env-toggle {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        padding: 3px;
-        gap: 3px;
-        border-radius: 20px;
-      }
-      .env-btn {
-        width: 100%;
-        padding: 6px 2px;
-        font-size: 10.5px;
-        font-weight: 800;
-        text-align: center;
-        border-radius: 16px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .nav-tabs {
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-      .nav-tab { padding: 6px 10px; font-size: 11.5px; }
-      .metrics-banner { grid-template-columns: 1fr; }
-      .metric-card { padding: 14px; }
-      .topology-grid { grid-template-columns: 1fr; }
-      .ssl-grid { grid-template-columns: 1fr; }
-      .desktop-table { display: none !important; }
-      .mobile-pods-list { display: flex !important; }
-      .log-terminal { height: 420px; font-size: 11px; padding: 12px; }
-      .streamer-toolbar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
-      .toolbar-left, .toolbar-right { width: 100%; justify-content: space-between; }
-      .search-input { min-width: 100%; width: 100%; }
-      .form-row { flex-direction: column; align-items: stretch; gap: 10px; }
-      .modal-box { padding: 16px; max-width: 94vw; max-height: 88vh; border-radius: var(--radius-md); }
-      .preset-chip { padding: 6px 12px; font-size: 12px; }
-      .btn-action { padding: 8px 12px; min-height: 38px; font-size: 12px; }
-      .footer-container { flex-direction: column; align-items: flex-start; gap: 14px; }
-      .footer-middle, .footer-right { align-items: flex-start; text-align: left; }
+
+    @media (max-width: 980px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .logs-workspace { grid-template-columns: 1fr; }
+      .service-rail { max-height: 260px; }
     }
   </style>
 </head>
 <body>
-
-  <!-- Navigation Bar -->
-  <header class="navbar">
-    <div class="nav-top-row">
-      <div class="brand-box">
-        <div class="brand-logo">⚡</div>
-        <div class="brand-text">
-          <span class="brand-title">SmartSeth</span>
-          <span class="brand-subtitle">Observability & SSL</span>
+  <!-- AUTH GATE (Mandatory Login + TOTP 2FA) -->
+  <section id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+        <div class="brand-mark">IS</div>
+        <div>
+          <h1 style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">IMS Observability Portal</h1>
+          <p style="font-size:12.5px;color:var(--muted);">Authenticated Cluster Logs, Traces &amp; Kubernetes Ops</p>
         </div>
       </div>
 
-      <div class="nav-right">
-        <div class="live-badge">
-          <div class="pulse-dot"></div>
-          <span id="clusterStatusText">Dev Active</span>
+      <div id="authError" class="auth-error"></div>
+
+      <!-- Step 1: Email & Password -->
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Platform Email</label>
+          <input id="loginEmail" class="input" type="email" autocomplete="username" placeholder="admin@smartseth.com" required />
         </div>
-
-        <button class="btn-icon" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode">
-          <span id="themeIcon">🌙</span>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="Enter password" required />
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary" style="width:100%;padding:11px;margin-top:6px;" type="submit">
+          Sign In with 2FA
         </button>
+      </form>
 
-        <button class="btn-icon" onclick="refreshAll()" title="Refresh Cluster Data">
-          <span>🔄</span>
-        </button>
+      <!-- Step 2: Mandatory First-Time TOTP Enrollment -->
+      <div id="totpSetupBox" style="display:none;">
+        <div class="badge badge-sky" style="margin-bottom:10px;">First-Time Security Setup Required</div>
+        <h2 style="font-size:17px;font-weight:700;margin-bottom:6px;">Configure Authenticator App (TOTP)</h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5;">
+          Scan this QR code with Google Authenticator, Authy, or 1Password, then enter the 6-digit verification code.
+        </p>
+        <div style="text-align:center;">
+          <div class="qr-box">
+            <img id="totpQrImg" src="" alt="TOTP QR Code" width="180" height="180" />
+          </div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Manual Setup Key</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <code id="totpManualSecret" style="font-size:12.5px;word-break:break-all;color:var(--secondary);"></code>
+            <button type="button" class="btn btn-sm" onclick="copyManualSecret()">Copy</button>
+          </div>
+        </div>
+        <form id="totpSetupForm">
+          <div class="field">
+            <label for="totpSetupCode">6-Digit Authenticator Code</label>
+            <input id="totpSetupCode" class="input mono" inputmode="numeric" maxlength="10" placeholder="123456" required style="font-size:18px;letter-spacing:0.25em;text-align:center;" />
+          </div>
+          <button id="totpSetupBtn" class="btn btn-primary" style="width:100%;padding:11px;" type="submit">Verify &amp; Activate 2FA</button>
+        </form>
+      </div>
+
+      <!-- Recovery Codes Confirmation -->
+      <div id="recoveryBox" style="display:none;">
+        <div class="badge badge-green" style="margin-bottom:10px;">2FA Enabled</div>
+        <h2 style="font-size:17px;font-weight:700;margin-bottom:6px;">Save Your Recovery Codes</h2>
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.5;">
+          Store these one-time backup codes safely. They will not be shown again.
+        </p>
+        <div id="recoveryGrid" class="recovery-grid"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" style="flex:1;" onclick="copyRecoveryCodes()">Copy All Codes</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="finishRecoverySetup()">Continue to Portal</button>
+        </div>
+      </div>
+
+      <!-- Step 3: TOTP Login Verification -->
+      <div id="totpVerifyBox" style="display:none;">
+        <div class="badge badge-blue" style="margin-bottom:10px;">Two-Factor Verification</div>
+        <h2 style="font-size:17px;font-weight:700;margin-bottom:6px;">Enter 2FA Code</h2>
+        <p id="totpVerifyUserHint" style="font-size:13px;color:var(--muted);margin-bottom:14px;"></p>
+        <form id="totpVerifyForm">
+          <div class="field">
+            <label for="totpVerifyCode">6-Digit TOTP Code or Recovery Code</label>
+            <input id="totpVerifyCode" class="input mono" maxlength="16" placeholder="123456" required style="font-size:18px;letter-spacing:0.2em;text-align:center;" />
+          </div>
+          <button id="totpVerifyBtn" class="btn btn-primary" style="width:100%;padding:11px;" type="submit">Verify &amp; Open Logs</button>
+          <button type="button" class="btn" style="width:100%;margin-top:8px;" onclick="resetAuthFlow()">Use Another Account</button>
+        </form>
       </div>
     </div>
+  </section>
 
-    <!-- Sub-Header Controls (Environment Selector & Nav Tabs) -->
-    <div class="nav-sub-row">
-      <div class="env-toggle">
-        <button class="env-btn" id="btn-env-all" onclick="switchNamespace('all')">ALL</button>
-        <button class="env-btn active-dev" id="btn-env-dev" onclick="switchNamespace('dev')">DEV</button>
-        <button class="env-btn" id="btn-env-prod" onclick="switchNamespace('prod')">PROD</button>
-        <button class="env-btn" id="btn-env-shared" onclick="switchNamespace('shared')">SHARED</button>
-        <button class="env-btn" id="btn-env-personal" onclick="switchNamespace('personal')">PERSONAL</button>
+  <!-- APP SHELL -->
+  <div id="appShell" class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark" style="width:36px;height:36px;font-size:15px;">IS</div>
+        <div>
+          <div class="font-display" style="font-size:15px;font-weight:700;">IMS Logs &amp; Trace</div>
+          <div style="font-size:11px;color:var(--muted);">Cluster Observability</div>
+        </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="nav-tabs">
-        <div class="nav-tab active" id="tab-topology" onclick="switchTab('topology')">🗺️ Topology</div>
-        <div class="nav-tab" id="tab-pods" onclick="switchTab('pods')">⚡ Pods</div>
-        <div class="nav-tab" id="tab-ssl" onclick="switchTab('ssl')">🔒 SSL</div>
-        <div class="nav-tab" id="tab-events" onclick="switchTab('events')">📢 Activity</div>
-        <div class="nav-tab" id="tab-stream" onclick="switchTab('stream')">📜 Logs</div>
-        <div class="nav-tab" id="tab-flow" onclick="switchTab('flow')">🔍 Tracer</div>
-        <div class="nav-tab" id="tab-cleanup" onclick="switchTab('cleanup')">🧹 Cleanup</div>
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-group-label">Observability</div>
+          <button class="nav-item active" data-view="logs" onclick="switchView('logs')">
+            <span class="nav-left"><span>Live Logs</span></span>
+            <span class="badge badge-sky" id="svcCountBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="pods" onclick="switchView('pods')">
+            <span class="nav-left"><span>Pod Health</span></span>
+            <span class="badge badge-green" id="podHealthBadge">--</span>
+          </button>
+          <button class="nav-item" data-view="trace" onclick="switchView('trace')">
+            <span class="nav-left"><span>Flow Tracer &amp; Events</span></span>
+          </button>
+        </div>
+
+        <div id="opsNavGroup">
+          <div class="nav-group-label">Cluster Operations</div>
+          <button class="nav-item" data-view="cleanup" onclick="switchView('cleanup')">
+            <span class="nav-left"><span>Image Cleanup</span></span>
+            <span class="badge badge-amber" id="cleanupLockBadge" style="display:none;">Read-Only</span>
+          </button>
+          <button class="nav-item" data-view="ssl" onclick="switchView('ssl')">
+            <span class="nav-left"><span>SSL Certificates</span></span>
+            <span class="badge badge-amber" id="sslLockBadge" style="display:none;">Read-Only</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Platform Switcher</div>
+          <a id="superadminLink" class="nav-item" href="#" target="_blank" rel="noopener">
+            <span class="nav-left"><span>Superadmin Console</span></span>
+            <span style="font-size:12px;">&#8599;</span>
+          </a>
+          <a id="vaultLink" class="nav-item" href="#" target="_blank" rel="noopener">
+            <span class="nav-left"><span>Secrets Vault</span></span>
+            <span style="font-size:12px;">&#8599;</span>
+          </a>
+        </div>
       </nav>
-    </div>
-  </header>
 
-  <!-- Main Content -->
-  <main class="main-container">
-
-    <!-- Cluster Hardware Metrics Banner -->
-    <section class="metrics-banner">
-      <div class="metric-card">
-        <div class="metric-title">Cluster CPU Usage</div>
-        <div class="metric-value-row">
-          <div class="metric-value" id="val-total-cpu">--</div>
-          <div class="metric-sub" id="val-cpu-pct">--%</div>
+      <div class="sidebar-footer">
+        <div style="padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);">
+          <div id="userNameText" style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">--</div>
+          <div id="userEmailText" style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">--</div>
+          <div id="userRoleBadges" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"></div>
         </div>
-        <div class="metric-progress"><div class="metric-progress-bar" id="bar-cpu" style="width: 0%"></div></div>
+        <button class="btn btn-danger btn-sm" style="width:100%;" onclick="logout()">Sign Out</button>
       </div>
+    </aside>
 
-      <div class="metric-card">
-        <div class="metric-title">Cluster RAM Memory</div>
-        <div class="metric-value-row">
-          <div class="metric-value" id="val-total-mem">--</div>
-          <div class="metric-sub" id="val-mem-pct">--%</div>
-        </div>
-        <div class="metric-progress"><div class="metric-progress-bar" id="bar-mem" style="width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981)"></div></div>
-      </div>
-
-      <div class="metric-card success-accent">
-        <div class="metric-title">Pod Health Ratio</div>
-        <div class="metric-value-row">
-          <div class="metric-value" id="val-pods-running">--</div>
-          <div class="metric-sub" id="val-pods-total">/ -- total</div>
-        </div>
-        <div class="metric-progress"><div class="metric-progress-bar" id="bar-pods" style="width: 100%; background: var(--success)"></div></div>
-      </div>
-
-      <div class="metric-card">
-        <div class="metric-title">SSL Security Status</div>
-        <div class="metric-value-row">
-          <div class="metric-value" style="color: var(--success);" id="val-ssl-status">🟢 Active</div>
-          <div class="metric-sub" id="val-ssl-days">88+ days left</div>
-        </div>
-        <div class="metric-progress"><div class="metric-progress-bar" style="width: 100%; background: var(--success)"></div></div>
-      </div>
-    </section>
-
-    <!-- TAB 1: TOPOLOGY GRID -->
-    <section id="view-topology" class="panel-container">
-      <div class="section-header">
-        <div>
-          <div class="section-title">🗺️ Microservices, Frontends & Infrastructure</div>
-          <div class="section-desc" id="topologySubtitle">Viewing DEV Cluster (*.smartseth.dev)</div>
-        </div>
-      </div>
-
-      <div class="filter-bar">
-        <input type="text" id="topologyFilterInput" class="search-input" placeholder="Filter services by name, port, or category..." oninput="filterTopology()" />
-      </div>
-
-      <div class="topology-grid" id="topologyGrid">
-        <!-- Populated dynamically -->
-      </div>
-    </section>
-
-    <!-- TAB 2: POD CONTROLLER -->
-    <section id="view-pods" class="panel-container" style="display: none;">
-      <div class="section-header">
-        <div>
-          <div class="section-title">⚡ Live Kubernetes Pod Controller & Status</div>
-          <div class="section-desc">Rolling restarts, live scaling (0/1 replicas), CPU/Memory inspection</div>
-        </div>
-      </div>
-
-      <div class="table-wrapper desktop-table">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Service</th>
-              <th>Category</th>
-              <th>Status</th>
-              <th>Pod Name</th>
-              <th>CPU</th>
-              <th>RAM</th>
-              <th>Restarts</th>
-              <th>Age</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="podsTableBody">
-            <!-- Populated dynamically -->
-          </tbody>
-        </table>
-      </div>
-
-      <div class="mobile-pods-list" id="mobilePodsList">
-        <!-- Populated dynamically -->
-      </div>
-    </section>
-
-    <!-- TAB 3: SSL & TLS CERTIFICATE MANAGER (NEW FEATURE) -->
-    <section id="view-ssl" class="panel-container" style="display: none;">
-      <div class="section-header">
-        <div>
-          <div class="section-title">🔒 Let's Encrypt SSL / TLS Certificate Manager</div>
-          <div class="section-desc">Inspect validity, add custom/storefront subdomains, auto-renew certificates, and sync Kubernetes TLS secrets with 1-click (Zero SSH required)</div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn-action restart" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff;" onclick="openSslIssueModal()">➕ Add / Issue Subdomain SSL</button>
-          <button class="btn-action" onclick="syncSslSecrets()" title="Sync certs to Kubernetes secrets">📋 Sync K8s Secrets</button>
-          <button class="btn-action restart" style="background: var(--primary); color: #fff;" onclick="triggerSslRenew('')">🔄 Renew All Certificates</button>
-        </div>
-      </div>
-
-      <div class="ssl-grid" id="sslCertGrid">
-        <!-- SSL Cards populated dynamically -->
-      </div>
-    </section>
-
-    <!-- TAB 4: REAL-TIME ACTIVITY & EVENTS FEED -->
-    <section id="view-events" class="panel-container" style="display: none;">
-      <div class="section-header">
-        <div>
-          <div class="section-title">📢 Real-Time Kubernetes Cluster Activity & Events</div>
-          <div class="section-desc">Live cluster pod scheduling, health probe failures, and image pulls</div>
-        </div>
-        <button class="btn-action" onclick="loadEvents()">🔄 Refresh Events</button>
-      </div>
-
-      <div class="table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Type</th>
-              <th>Reason</th>
-              <th>Component</th>
-              <th>Message</th>
-              <th>Age</th>
-              <th>Count</th>
-            </tr>
-          </thead>
-          <tbody id="eventsTableBody">
-            <!-- Populated dynamically -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 5: LIVE LOG STREAMER -->
-    <section id="view-stream" class="panel-container" style="display: none;">
-      <div class="section-header">
-        <div>
-          <div class="section-title">📜 Live Service Log Terminal</div>
-          <div class="section-desc">Real-time log streamer with instant level filtering, search, and export</div>
-        </div>
-      </div>
-
-      <div class="streamer-toolbar">
-        <div class="toolbar-left">
-          <label style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Service:</label>
-          <select id="serviceSelect" class="select-dropdown" onchange="fetchServiceLogs()">
-            <optgroup label="Core & Gateway">
-              <option value="ims-api-gateway">🚪 API Gateway (Port 8080)</option>
-              <option value="ims-main-backend">🏢 Main Backend (Port 8081)</option>
-              <option value="ims-redis">⚡ Redis Cache (Port 6379)</option>
-            </optgroup>
-            <optgroup label="Backend Microservices">
-              <option value="ims-catalog-service">📦 Catalog Service (Port 4002)</option>
-              <option value="ims-inventory-service">🏭 Inventory Service (Port 4003)</option>
-              <option value="ims-sales-service">🧾 Sales & Orders (Port 4004)</option>
-              <option value="ims-purchase-service">🛒 Purchase & Suppliers (Port 4005)</option>
-              <option value="ims-payment-service">💳 Payment Service (Port 4006)</option>
-              <option value="ims-logistics-service">🚚 Logistics Service (Port 4007)</option>
-              <option value="ims-communication-service">📬 Communication Service (Port 4008)</option>
-              <option value="ims-audit-service">🔍 Audit & Telemetry (Port 4009)</option>
-              <option value="ims-compliance-service">⚖️ Compliance & GST (Port 4010)</option>
-              <option value="ims-support-service">🎧 Support & Tickets (Port 4011)</option>
-              <option value="ims-announcement-service">📣 Announcements (Port 4012)</option>
-              <option value="ims-subscription-service">💎 Subscriptions (Port 4013)</option>
-              <option value="ims-lead-service">📈 Leads & Demos (Port 4014)</option>
-            </optgroup>
-            <optgroup label="Frontends & Landing">
-              <option value="ims-admin-web">🖥️ Admin Portal (Port 3000)</option>
-              <option value="ims-superadmin-web">👑 Superadmin Web (Port 3002)</option>
-              <option value="ims-storefront-web">🛍️ Storefront Web (Port 3001)</option>
-              <option value="ims-landing-page">🚀 Landing Page (Port 80)</option>
-            </optgroup>
-            <optgroup label="App Generator">
-              <option value="ims-generator-backend">⚙️ Generator Backend (Port 8000)</option>
-              <option value="ims-generator-frontend">📱 Generator Frontend (Port 3005)</option>
-              <option value="ims-generator-worker">🔨 Generator Build Worker</option>
-            </optgroup>
-            <optgroup label="Personal & OmniLife">
-              <option value="omnilife-backend">🌿 OmniLife Backend (Port 4000)</option>
-              <option value="omnilife-web">🧬 OmniLife Web (Port 80)</option>
-              <option value="portfolio">🎨 Portfolio Web (Port 3000)</option>
-            </optgroup>
-            <optgroup label="Shared Infrastructure">
-              <option value="jenkins">🏗️ Jenkins CI/CD (Port 8080)</option>
-              <option value="web-log-viewer">📊 Tracer & Hub (Port 8888)</option>
-            </optgroup>
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-sm mobile-menu-btn" onclick="toggleMobileSidebar()">Menu</button>
+          <select id="nsSelect" class="select" onchange="onScopeChange()">
+            <option value="all">All Namespaces</option>
+            <option value="prod">prod</option>
+            <option value="dev">dev</option>
+            <option value="personal">personal</option>
+            <option value="shared">shared</option>
           </select>
-
-          <input type="text" id="logSearchInput" class="search-input" style="min-width: 160px; padding: 6px 10px;" placeholder="Search in logs..." oninput="filterLogs()" />
-        </div>
-
-        <div class="toolbar-right">
-          <button class="log-filter-btn active" id="btn-filter-all" onclick="setLogLevel('ALL')">ALL</button>
-          <button class="log-filter-btn" id="btn-filter-err" onclick="setLogLevel('ERR')">🔴 ERRORS</button>
-          <button class="log-filter-btn" id="btn-filter-warn" onclick="setLogLevel('WARN')">🟡 WARN</button>
-          
-          <select id="tailCountSelect" class="select-dropdown" style="padding: 5px 8px;" onchange="fetchServiceLogs()">
-            <option value="150">150 lines</option>
-            <option value="300" selected>300 lines</option>
-            <option value="600">600 lines</option>
-            <option value="1200">1200 lines</option>
-          </select>
-
-          <button class="btn-action" onclick="copyTerminalLogs()" title="Copy all logs">📋 Copy</button>
-          <button class="btn-action" onclick="downloadTerminalLogs()" title="Download logs as .txt">💾 Download</button>
-          <button class="btn-action" onclick="fetchServiceLogs()" title="Refresh stream">🔄</button>
-        </div>
-      </div>
-
-      <div class="log-terminal" id="logTerminal">
-        <div>Loading logs...</div>
-      </div>
-    </section>
-
-    <!-- TAB 6: REQUEST FLOW TRACER -->
-    <section id="view-flow" class="panel-container" style="display: none;">
-      <div class="section-header">
-        <div>
-          <div class="section-title">🔍 Request Flow Tracer & Root Cause Analyzer</div>
-          <div class="section-desc">Trace user requests across Gateway $\rightarrow$ Microservices $\rightarrow$ DB in real time</div>
-        </div>
-      </div>
-
-      <div class="filter-bar" style="gap: 10px;">
-        <input type="text" id="queryInput" class="search-input" style="flex: 1; min-width: 260px;" placeholder="Search trace by Order ID, User ID, Trace ID, SKU, or keyword..." value="login" />
-        <button class="btn-action" style="background: var(--primary); color: #fff; padding: 8px 18px;" onclick="executeTrace()">
-          <span>🔍 Trace Flow</span>
-        </button>
-      </div>
-
-      <div class="quick-chips">
-        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Quick Filters:</span>
-        <span class="chip" onclick="applyQuickFilter('login')">🔑 POST /api/auth/login</span>
-        <span class="chip" onclick="applyQuickFilter('Connected')">✅ DB Connections</span>
-        <span class="chip" onclick="applyQuickFilter('Error')">❌ Exceptions</span>
-        <span class="chip" onclick="applyQuickFilter('images')">🖼️ Variant Images (R2)</span>
-        <span class="chip" onclick="applyQuickFilter('products')">📦 Catalog Service</span>
-        <span class="chip" onclick="applyQuickFilter('inventory')">🏭 Inventory Service</span>
-      </div>
-
-      <div id="traceResults" class="timeline">
-        <!-- Trace timeline populated dynamically -->
-      </div>
-    </section>
-
-    <!-- TAB 7: STORAGE & IMAGE CLEANUP -->
-    <section id="view-cleanup" class="panel-container" style="display: none;">
-      <div class="section-header" style="flex-wrap: wrap; gap: 12px;">
-        <div>
-          <div class="section-title">🧹 Unused Image, Container & Data Cleanup</div>
-          <div class="section-desc">Safely deletes unused Docker & K3s containerd images, build cache, and finished pods — strictly preserving every image needed by running pods.</div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn-action" onclick="loadCleanupStatus()">🔄 Scan Disk</button>
-          <button class="btn-action" onclick="runCleanup(false, true)">🔍 Dry-Run Preview</button>
-          <button class="btn-action restart" style="background: var(--primary); color: #fff;" onclick="runCleanup(false, false)">🧹 Clean Unused Images</button>
-          <button class="btn-action stop" onclick="runCleanup(true, false)">🔥 Deep Clean Cache & Unused Base</button>
-        </div>
-      </div>
-
-      <div class="metrics-banner" style="margin-bottom: 16px;">
-        <div class="metric-card">
-          <div class="metric-title">Node Disk Usage (/)</div>
-          <div class="metric-value-row">
-            <div class="metric-value" id="cleanup-disk-used">--</div>
-            <div class="metric-sub" id="cleanup-disk-free">-- free</div>
-          </div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-title">Docker Images</div>
-          <div class="metric-value-row">
-            <div class="metric-value" id="cleanup-docker-count">--</div>
-            <div class="metric-sub">local tags</div>
-          </div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-title">K3s Containerd Images</div>
-          <div class="metric-value-row">
-            <div class="metric-value" id="cleanup-ctr-count">--</div>
-            <div class="metric-sub">k8s.io store</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="log-terminal" id="cleanupTerminal" style="min-height: 320px;">
-        <div style="color:var(--text-muted)">Click "Scan Disk" or "Clean Unused Images" to inspect and reclaim unused container storage safely.</div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- App Footer -->
-  <footer class="app-footer">
-    <div class="footer-container">
-      <div class="footer-left">
-        <div class="footer-brand">
-          <span class="footer-logo">⚡</span>
-          <span class="footer-title">SmartSeth & AR Bhutale Observability</span>
-        </div>
-        <p class="footer-desc">High-Availability K3s Microservices Cluster, Log Streaming & Automated Let's Encrypt TLS Manager.</p>
-      </div>
-      <div class="footer-middle">
-        <div class="footer-status-pill">
-          <span class="status-dot"></span>
-          <span>Cluster System: Healthy</span>
-        </div>
-        <div class="footer-links">
-          <a href="https://ar.bhutale.in" target="_blank" class="footer-link">🌐 Portfolio (ar.bhutale.in)</a>
-          <a href="https://ci.smartseth.com" target="_blank" class="footer-link">🛠️ Jenkins CI/CD</a>
-          <a href="https://logs.smartseth.com" target="_blank" class="footer-link">📊 Log Dashboard</a>
-        </div>
-      </div>
-      <div class="footer-right">
-        <div class="footer-copyright">© 2026 SmartSeth Infrastructure & AR Bhutale</div>
-        <div class="footer-version">v2.5.0 Auto-Sync • Zero SSH SSL Engine</div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- SSL Issue & Domain Manager Modal -->
-  <div class="modal-overlay" id="sslIssueModal">
-    <div class="modal-box" style="max-width: 720px;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-          <span>🔒</span>
-          <span>Add & Issue SSL for Custom / Storefront Subdomains</span>
-        </h3>
-        <button class="btn-icon" onclick="closeSslIssueModal()">✕</button>
-      </div>
-
-      <!-- Environment & Base Domain Selection -->
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Target Environment & Certificate Group:</label>
-          <select id="sslTargetCertGroup" class="select-dropdown" onchange="onCertGroupChanged()">
-            <option value="smartseth.dev">DEV Cluster (*.smartseth.dev -> Secret: tls-certs-dev)</option>
-            <option value="smartseth.com">PROD Cluster (*.smartseth.com -> Secret: tls-certs-com)</option>
-            <option value="ar.bhutale.in">PERSONAL Portfolio (ar.bhutale.in -> Secret: tls-certs-bhutale)</option>
-            <option value="custom">Custom Certificate Group...</option>
+          <select id="envSelect" class="select" onchange="onScopeChange()">
+            <option value="prod">Env: Production</option>
+            <option value="dev">Env: Development</option>
           </select>
         </div>
-        <div class="form-group" id="customCertGroupRow" style="display: none;">
-          <label class="form-label">Custom Certificate Name:</label>
-          <input type="text" id="sslCustomCertName" class="search-input" placeholder="e.g. mydomain.com" />
+        <div class="topbar-right">
+          <button id="autoStreamBtn" class="btn btn-sm btn-success" onclick="toggleAutoStream()">Auto-Stream: ON</button>
+          <button class="btn btn-sm" onclick="refreshCurrentView()">Refresh</button>
+          <button class="btn btn-sm" onclick="toggleTheme()" id="themeBtn">Light Mode</button>
         </div>
-      </div>
+      </header>
 
-      <!-- Preset Category Quick Adds -->
-      <div class="preset-group">
-        <div class="preset-label">⚡ Quick Presets (Click to add to certificate):</div>
-        
-        <div style="display: flex; flex-direction: column; gap: 8px; background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-          <div>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">🛍️ Storefront Subdomains:</span>
-            <div class="preset-chips" style="margin-top: 4px;">
-              <span class="preset-chip" onclick="addPresetSubdomain('wififashion')">wififashion.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('shiromanimart')">shiromanimart.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('storefront')">storefront.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('store')">store.</span>
+      <div class="content">
+        <!-- VIEW 1: LIVE LOGS -->
+        <section id="view-logs" class="view-panel active">
+          <div class="logs-workspace">
+            <div class="service-rail">
+              <div class="service-rail-header">
+                <input id="svcSearchInput" class="input" style="width:100%;" placeholder="Filter services..." oninput="renderServices()" />
+              </div>
+              <div id="servicesList" class="service-rail-list"></div>
+            </div>
+
+            <div class="log-viewer-card">
+              <div class="log-toolbar">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div>
+                    <div id="activeSvcTitle" class="font-display" style="font-size:16px;font-weight:700;">Select Service</div>
+                    <div id="activeSvcMeta" style="font-size:11.5px;color:var(--muted);">--</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="level-pills">
+                    <button class="level-pill active" data-level="ALL" onclick="setLogLevel('ALL')">ALL</button>
+                    <button class="level-pill" data-level="ERROR" onclick="setLogLevel('ERROR')">ERROR</button>
+                    <button class="level-pill" data-level="WARN" onclick="setLogLevel('WARN')">WARN</button>
+                  </div>
+                  <select id="tailSelect" class="select" style="padding:6px 10px;font-size:12px;" onchange="fetchLogs()">
+                    <option value="100">100 lines</option>
+                    <option value="200" selected>200 lines</option>
+                    <option value="500">500 lines</option>
+                    <option value="1000">1000 lines</option>
+                    <option value="2000">2000 lines</option>
+                  </select>
+                  <input id="logSearchInput" class="input" style="width:180px;padding:6px 10px;font-size:12px;" placeholder="Search logs..." onkeydown="if(event.key==='Enter')fetchLogs()" oninput="debounceFetchLogs()" />
+                  <button class="btn btn-sm" onclick="copyLogs()">Copy</button>
+                  <button class="btn btn-sm" onclick="downloadLogs()">Download .log</button>
+                </div>
+              </div>
+              <div id="logTerminal" class="terminal">Loading service logs...</div>
             </div>
           </div>
+        </section>
 
-          <div>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">⚙️ App Generator Subdomains:</span>
-            <div class="preset-chips" style="margin-top: 4px;">
-              <span class="preset-chip" onclick="addPresetSubdomain('generator')">generator.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('builder')">builder.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('mobile')">mobile.</span>
+        <!-- VIEW 2: POD HEALTH -->
+        <section id="view-pods" class="view-panel">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Running Pods</span>
+              <span class="kpi-value" id="kpiRunningPods" style="color:var(--success);">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Degraded / Issues</span>
+              <span class="kpi-value" id="kpiIssuePods" style="color:var(--danger);">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Node CPU / Memory</span>
+              <span class="kpi-value" id="kpiNodeUsage" style="font-size:20px;color:var(--secondary);">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Access Scope</span>
+              <span class="kpi-value" id="kpiOpsAccess" style="font-size:18px;">Read-Only</span>
             </div>
           </div>
+          <div id="podsGrid" class="pods-grid"></div>
+        </section>
 
-          <div>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">🏗️ CI/CD & Observability:</span>
-            <div class="preset-chips" style="margin-top: 4px;">
-              <span class="preset-chip" onclick="addPresetSubdomain('ci')">ci.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('jenkins')">jenkins.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('logs')">logs.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('tracer')">tracer.</span>
+        <!-- VIEW 3: FLOW TRACER & K8S EVENTS -->
+        <section id="view-trace" class="view-panel">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:18px;font-weight:700;">Cross-Service Request Tracer</h2>
+                <p style="font-size:12.5px;color:var(--muted);">Search request IDs, tenant IDs, invoice numbers, or error signatures across services.</p>
+              </div>
             </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+              <input id="traceQueryInput" class="input" style="flex:1;min-width:240px;" placeholder="e.g. /api/invoices, razorpay, tenantId, 500" onkeydown="if(event.key==='Enter')runTrace()" />
+              <button class="btn btn-primary" onclick="runTrace()">Trace Request Flow</button>
+            </div>
+            <div id="traceSummary" style="margin-bottom:12px;"></div>
+            <div id="traceHops" class="hops-bar" style="margin-bottom:14px;"></div>
+            <div id="traceTerminal" class="terminal" style="min-height:240px;max-height:380px;border-radius:12px;border:1px solid var(--border);">Enter a trace query above to correlate cross-service logs.</div>
           </div>
 
-          <div>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">🏢 IMS Admin & Core Services:</span>
-            <div class="preset-chips" style="margin-top: 4px;">
-              <span class="preset-chip" onclick="addPresetSubdomain('ims')">ims.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('admin')">admin.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('api')">api.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('superadmin')">superadmin.</span>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <h3 style="font-size:16px;font-weight:700;">Kubernetes Cluster Events</h3>
+                <p style="font-size:12px;color:var(--muted);">Recent scheduling, image pull, probe, and rollout events.</p>
+              </div>
+              <button class="btn btn-sm" onclick="fetchEvents()">Reload Events</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Namespace</th>
+                    <th>Object</th>
+                    <th>Reason</th>
+                    <th>Message</th>
+                    <th>Age</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsTableBody">
+                  <tr><td colspan="6" style="color:var(--muted);">Loading events...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
+        </section>
 
-          <div>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 700;">👤 Personal & Portfolio Subdomains:</span>
-            <div class="preset-chips" style="margin-top: 4px;">
-              <span class="preset-chip" onclick="addPresetSubdomain('ar')">ar.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('portfolio')">portfolio.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('dev')">dev.</span>
-              <span class="preset-chip" onclick="addPresetSubdomain('blog')">blog.</span>
+        <!-- VIEW 4: IMAGE CLEANUP -->
+        <section id="view-cleanup" class="view-panel">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Disk Used</span>
+              <span class="kpi-value" id="cleanDiskUsed">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Available Disk</span>
+              <span class="kpi-value" id="cleanDiskAvail" style="color:var(--success);">--</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Docker Images</span>
+              <span class="kpi-value" id="cleanDockerCount">0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Containerd Images</span>
+              <span class="kpi-value" id="cleanCtrCount">0</span>
             </div>
           </div>
-        </div>
-      </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:18px;font-weight:700;">Safe Cluster Image &amp; Cache Cleanup</h2>
+                <p style="font-size:12.5px;color:var(--muted);">Protects all running pod images and only removes unused / dangling layers.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" onclick="fetchCleanupStatus()">Inspect / Dry-Run</button>
+                <button id="cleanupSafeBtn" class="btn btn-primary" onclick="runCleanup(false)">Run Safe Cleanup</button>
+                <button id="cleanupAggrBtn" class="btn btn-danger" onclick="runCleanup(true)">Aggressive Cleanup</button>
+              </div>
+            </div>
+            <pre id="cleanupOutput" class="terminal" style="min-height:300px;max-height:480px;border-radius:12px;border:1px solid var(--border);">Loading cleanup inspection...</pre>
+          </div>
+        </section>
 
-      <!-- Manual Custom Subdomain / Domain Input -->
-      <div class="form-group">
-        <label class="form-label">✍️ Add Custom Subdomain or Full Domain Name:</label>
-        <div class="form-row">
-          <input type="text" id="sslCustomDomainInput" class="search-input" placeholder="e.g. newbrand or newbrand.smartseth.dev or customdomain.com" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomDomainFromInput();}" />
-          <button class="btn-action restart" style="background: var(--primary); color: #fff; white-space: nowrap;" onclick="addCustomDomainFromInput()">+ Add Domain</button>
-        </div>
-        <div style="font-size: 11px; color: var(--text-muted);">You can also enter comma-separated domains (e.g. <code>store1.smartseth.com, store2.smartseth.com</code>).</div>
+        <!-- VIEW 5: SSL CERTIFICATES -->
+        <section id="view-ssl" class="view-panel">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <h2 style="font-size:18px;font-weight:700;">TLS / SSL Certificates &amp; Secrets</h2>
+                <p style="font-size:12.5px;color:var(--muted);">Inspect Let's Encrypt certificates and Kubernetes TLS secrets across namespaces.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" onclick="fetchSslCerts()">Refresh Certs</button>
+                <button id="sslSyncBtn" class="btn btn-primary" onclick="syncSslSecrets()">Sync K8s TLS Secrets</button>
+                <button id="sslRenewBtn" class="btn btn-warning" onclick="renewSslCert('')">Renew Expiring Certs</button>
+              </div>
+            </div>
+            <div id="sslGrid" class="pods-grid"></div>
+            <pre id="sslActionLog" class="terminal" style="display:none;margin-top:14px;max-height:240px;border-radius:12px;border:1px solid var(--border);"></pre>
+          </div>
+        </section>
       </div>
-
-      <!-- Active Selected Domains List -->
-      <div class="form-group">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <label class="form-label">🎯 Domains Included in Certificate (<span id="sslDomainCount">0</span>):</label>
-          <button class="btn-action" style="padding: 2px 8px; font-size: 11px;" onclick="clearSslDomainTags()">Clear All</button>
-        </div>
-        <div class="san-tags-container" id="sslSelectedTagsContainer" style="min-height: 55px; max-height: 120px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px;">
-          <!-- Dynamically added tags -->
-        </div>
-      </div>
-
-      <!-- Advanced Options -->
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Validation Method:</label>
-          <select id="sslChallengeMethod" class="select-dropdown">
-            <option value="webroot">Webroot /var/www/certbot (Zero Downtime - Recommended)</option>
-            <option value="standalone">Standalone (Port 80)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Admin Email:</label>
-          <input type="text" id="sslAdminEmail" class="search-input" value="admin@smartseth.com" />
-        </div>
-      </div>
-
-      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
-        <button class="btn-action" onclick="closeSslIssueModal()">Cancel</button>
-        <button class="btn-action restart" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 700;" onclick="executeSslIssue()">🚀 Issue / Expand SSL & Sync K8s</button>
-      </div>
-    </div>
+    </main>
   </div>
 
-  <!-- SSL Renewal Log Output Modal -->
-  <div class="modal-overlay" id="sslModal">
-    <div class="modal-box">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-          <span>🔒</span>
-          <span id="sslModalTitle">Let's Encrypt SSL Execution Output</span>
-        </h3>
-        <button class="btn-icon" onclick="closeSslModal()">✕</button>
-      </div>
-      <div class="log-terminal" id="sslTerminal" style="height: 320px; font-size: 11.5px;">
-        <div>Executing Let's Encrypt script...</div>
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn-action" onclick="closeSslModal()">Close</button>
-      </div>
-    </div>
-  </div>
+  <div id="toast" class="toast"></div>
 
-  <!-- Toast Container -->
-  <div class="toast-container" id="toastContainer"></div>
-
-  <!-- Client Script Logic -->
   <script>
-    var urlNs = new URLSearchParams(window.location.search).get('ns');
-    var currentNamespace = urlNs || 'all';
-    var servicesData = [];
-    var sslCertificates = [];
-    var rawLogs = [];
-    var currentLogLevel = 'ALL';
+    const TOKEN_KEY = 'ims_logs_token';
+    const THEME_KEY = 'ims_logs_theme';
+    let authToken = localStorage.getItem(TOKEN_KEY) || '';
+    let preAuthToken = '';
+    let currentUser = null;
+    let recoveryCodesCache = [];
+    let servicesList = [];
+    let activeService = 'ims-api-gateway';
+    let activeTargetNs = '';
+    let logLevel = 'ALL';
+    let autoStream = true;
+    let streamTimer = null;
+    let searchDebounce = null;
+    let rawLogs = [];
+    let currentView = 'logs';
 
-    function initTheme() {
-      var savedTheme = localStorage.getItem('smartseth_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-      setTheme(savedTheme);
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function toggleTheme() {
-      var current = document.documentElement.getAttribute('data-theme') || 'dark';
-      var nextTheme = current === 'dark' ? 'light' : 'dark';
-      setTheme(nextTheme);
-      localStorage.setItem('smartseth_theme', nextTheme);
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? 'rgba(239,68,68,0.5)' : 'rgba(56,189,248,0.45)';
+      el.style.color = isError ? '#FCA5A5' : 'var(--text)';
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3800);
     }
 
-    function setTheme(theme) {
+    function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.innerText = theme === 'dark' ? '🌙' : '☀️';
+      localStorage.setItem(THEME_KEY, theme);
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
     }
-
-    function showToast(message, type) {
-      var container = document.getElementById('toastContainer');
-      var toast = document.createElement('div');
-      toast.className = 'toast ' + (type || 'success');
-      toast.innerHTML = (type === 'error' ? '❌ ' : '✅ ') + message;
-      container.appendChild(toast);
-      setTimeout(function() {
-        toast.style.opacity = '0';
-        setTimeout(function() { toast.remove(); }, 300);
-      }, 3500);
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
     }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 
-    // Touch Swipe Gesture for Environments (DEV <-> PROD <-> SHARED <-> PERSONAL)
-    var touchStartX = 0;
-    var touchStartY = 0;
-    var touchEndX = 0;
-    var touchEndY = 0;
-    var envList = ['all', 'dev', 'prod', 'shared', 'personal'];
-
-    function initSwipeGestures() {
-      var targetEl = document.body;
-      if (!targetEl) return;
-
-      targetEl.addEventListener('touchstart', function(e) {
-        if (e.target.closest && e.target.closest('.modal, input, select, textarea, .modal-backdrop')) return;
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        touchStartX = e.changedTouches[0].screenX;
-        touchStartY = e.changedTouches[0].screenY;
-      }, { passive: true });
-
-      targetEl.addEventListener('touchend', function(e) {
-        if (e.target.closest && e.target.closest('.modal, input, select, textarea, .modal-backdrop')) return;
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        touchEndX = e.changedTouches[0].screenX;
-        touchEndY = e.changedTouches[0].screenY;
-        handleSwipeGesture();
-      }, { passive: true });
-    }
-
-    function handleSwipeGesture() {
-      var deltaX = touchEndX - touchStartX;
-      var deltaY = touchEndY - touchStartY;
-      var threshold = 35;
-
-      if (Math.abs(deltaX) > threshold && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
-        var currentIndex = envList.indexOf(currentNamespace);
-        if (currentIndex === -1) currentIndex = 0;
-
-        if (deltaX < 0) {
-          // Swipe Left -> Next Environment
-          if (currentIndex < envList.length - 1) {
-            var nextEnv = envList[currentIndex + 1];
-            switchNamespace(nextEnv);
-            showToast('Swiped to ' + nextEnv.toUpperCase() + ' Environment 🚀');
-          }
-        } else {
-          // Swipe Right -> Previous Environment
-          if (currentIndex > 0) {
-            var prevEnv = envList[currentIndex - 1];
-            switchNamespace(prevEnv);
-            showToast('Swiped to ' + prevEnv.toUpperCase() + ' Environment 🚀');
-          }
-        }
+    function setPlatformLinks() {
+      const host = window.location.hostname || '';
+      const isDev = host.includes('.dev') || host === 'localhost';
+      const superadminBase = isDev ? 'https://superadmin.smartseth.dev' : 'https://superadmin.smartseth.com';
+      document.getElementById('superadminLink').href = superadminBase;
+      document.getElementById('vaultLink').href = superadminBase + '/secrets';
+      if (isDev) {
+        document.getElementById('envSelect').value = 'dev';
+        document.getElementById('nsSelect').value = 'dev';
       }
     }
 
-    function switchNamespace(ns) {
-      currentNamespace = ns;
-      ['all', 'dev', 'prod', 'shared', 'personal'].forEach(function(n) {
-        var btn = document.getElementById('btn-env-' + n);
-        if (btn) btn.className = 'env-btn ' + (ns === n ? 'active-' + (n === 'all' ? 'prod' : n) : '');
-      });
+    function hasPerm(perm) {
+      const perms = currentUser?.permissions || [];
+      return perms.includes('*') || perms.includes(perm);
+    }
 
-      var activeBtn = document.getElementById('btn-env-' + ns);
-      if (activeBtn && activeBtn.scrollIntoView) {
-        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    async function apiFetch(url, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        logout(false);
+        throw new Error(data.message || 'Session expired. Please sign in again.');
       }
-
-      var statusMap = { all: 'All Workloads', dev: 'Dev Active (.dev)', prod: 'Prod Active (.com)', shared: 'Shared Active', personal: 'Personal Active' };
-      document.getElementById('clusterStatusText').innerText = statusMap[ns] || (ns.toUpperCase() + ' Active');
-      
-      var subtitle = document.getElementById('topologySubtitle');
-      if (subtitle) {
-        var colors = { all: '#10b981', dev: '#0ea5e9', prod: '#10b981', shared: '#8b5cf6', personal: '#f59e0b' };
-        subtitle.innerHTML = ns === 'all'
-          ? 'Viewing <b style="color:#10b981">ALL NAMESPACES</b> (Prod + Personal + Shared)'
-          : 'Viewing <b style="color:' + (colors[ns] || '#0ea5e9') + '">' + ns.toUpperCase() + '</b> Namespace';
+      if (!res.ok) {
+        throw new Error(data.message || `Request failed (${res.status})`);
       }
-
-      refreshAll();
+      return data;
     }
 
-    function switchTab(tab) {
-      ['topology', 'pods', 'ssl', 'events', 'stream', 'flow', 'cleanup'].forEach(function(t) {
-        var el = document.getElementById('tab-' + t);
-        var view = document.getElementById('view-' + t);
-        if (el) el.className = 'nav-tab ' + (t === tab ? 'active' : '');
-        if (view) view.style.display = (t === tab ? 'block' : 'none');
-      });
-
-      if (tab === 'ssl') loadSslCertificates();
-      if (tab === 'stream') fetchServiceLogs();
-      if (tab === 'events') loadEvents();
-      if (tab === 'flow') executeTrace();
-      if (tab === 'cleanup') loadCleanupStatus();
-    }
-
-    async function refreshAll() {
-      await Promise.all([loadMetrics(), loadServices(), loadEvents(), loadSslCertificates()]);
-    }
-
-    async function loadMetrics() {
-      try {
-        var res = await fetch('/api/metrics?ns=' + currentNamespace);
-        var data = await res.json();
-        if (data.cluster) {
-          document.getElementById('val-total-cpu').innerText = data.cluster.totalCpuUsage || '45m';
-          document.getElementById('val-cpu-pct').innerText = (data.cluster.totalCpuPercent || 5) + '%';
-          document.getElementById('bar-cpu').style.width = (data.cluster.totalCpuPercent || 5) + '%';
-
-          document.getElementById('val-total-mem').innerText = (data.system ? data.system.usedMemoryMB + ' MB' : data.cluster.totalMemoryUsage);
-          document.getElementById('val-mem-pct').innerText = (data.system ? data.system.memoryUsagePercent : 28) + '%';
-          document.getElementById('bar-mem').style.width = (data.system ? data.system.memoryUsagePercent : 28) + '%';
-
-          document.getElementById('val-pods-running').innerText = data.cluster.runningPods || servicesData.length;
-          document.getElementById('val-pods-total').innerText = '/ ' + (data.cluster.totalPods || servicesData.length) + ' pods';
-        }
-      } catch (e) {}
-    }
-
-    async function loadServices() {
-      try {
-        var res = await fetch('/api/services?ns=' + currentNamespace);
-        servicesData = await res.json();
-        populateServiceSelect();
-        renderTopology();
-        renderPodsTable();
-      } catch (e) {}
-    }
-
-    function populateServiceSelect() {
-      var select = document.getElementById('serviceSelect');
-      if (!select || !Array.isArray(servicesData) || servicesData.length === 0) return;
-      var prevVal = select.value;
-      var groups = {};
-      servicesData.forEach(function(s) {
-        var cat = s.category || 'Services';
-        if (!groups[cat]) groups[cat] = [];
-        groups[cat].push(s);
-      });
-      var html = '';
-      Object.keys(groups).forEach(function(cat) {
-        html += '<optgroup label="' + escapeHtml(cat) + '">';
-        groups[cat].forEach(function(s) {
-          var nsLabel = (s.k8s && s.k8s.namespace) || s.targetNs || currentNamespace;
-          var portStr = s.port ? ' (:' + s.port + ')' : '';
-          html += '<option value="' + escapeHtml(s.id) + '" data-ns="' + escapeHtml(nsLabel) + '">' + (s.icon || '⚡') + ' ' + escapeHtml(s.name) + portStr + ' [' + escapeHtml(nsLabel) + ']</option>';
-        });
-        html += '</optgroup>';
-      });
-      select.innerHTML = html;
-      if (prevVal && Array.from(select.options).some(function(o) { return o.value === prevVal; })) {
-        select.value = prevVal;
-      }
-    }
-
-    async function loadEvents() {
-      try {
-        var res = await fetch('/api/events?ns=' + currentNamespace);
-        var data = await res.json();
-        var tbody = document.getElementById('eventsTableBody');
-        if (!tbody) return;
-
-        if (!data.events || data.events.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:30px;">No recent events recorded in this namespace.</td></tr>';
-          return;
-        }
-
-        var html = '';
-        data.events.slice(0, 40).forEach(function(ev) {
-          var isWarn = ev.type === 'Warning';
-          html += '<tr>' +
-            '<td><span class="status-badge ' + (isWarn ? 'Failed' : 'Running') + '">' + ev.type + '</span></td>' +
-            '<td><b style="color:' + (isWarn ? '#ef4444' : 'var(--primary)') + '">' + ev.reason + '</b></td>' +
-            '<td><code style="color:var(--accent); font-family:var(--font-mono);">' + ev.component + '</code></td>' +
-            '<td style="font-size:12px;">' + ev.message + '</td>' +
-            '<td><span style="color:var(--text-muted); font-size:11px;">' + ev.age + '</span></td>' +
-            '<td>' + ev.count + '</td>' +
-          '</tr>';
-        });
-        tbody.innerHTML = html;
-      } catch (e) {}
-    }
-
-    // SSL Domain Manager State
-    var selectedSslDomains = new Set();
-
-    function openSslIssueModal(targetCert) {
-      var select = document.getElementById('sslTargetCertGroup');
-      if (targetCert) {
-        if (targetCert === 'smartseth.dev' || targetCert === 'smartseth.com' || targetCert === 'ar.bhutale.in' || targetCert.includes('bhutale')) {
-          select.value = targetCert.includes('bhutale') ? 'ar.bhutale.in' : targetCert;
-        } else {
-          select.value = 'custom';
-          document.getElementById('sslCustomCertName').value = targetCert;
-        }
-      } else {
-        select.value = currentNamespace === 'personal' ? 'ar.bhutale.in' : (currentNamespace === 'prod' ? 'smartseth.com' : 'smartseth.dev');
-      }
-      onCertGroupChanged();
-
-      // If opening for existing cert, pre-populate existing domains
-      selectedSslDomains.clear();
-      var targetName = select.value === 'custom' ? document.getElementById('sslCustomCertName').value : select.value;
-      var found = sslCertificates.find(function(c) { return c.name === targetName; });
-      if (found && found.domains && found.domains.length > 0) {
-        found.domains.forEach(function(d) { selectedSslDomains.add(d); });
-      } else {
-        var base = select.value === 'custom' ? (document.getElementById('sslCustomCertName').value || 'smartseth.dev') : select.value;
-        selectedSslDomains.add(base);
-        if (base.includes('bhutale')) {
-          selectedSslDomains.add('portfolio.' + base);
-          selectedSslDomains.add('dev.' + base);
-        } else {
-          selectedSslDomains.add('www.' + base);
-          selectedSslDomains.add('api.' + base);
-          selectedSslDomains.add('ims.' + base);
-          selectedSslDomains.add('generator.' + base);
-        }
-      }
-
-      renderSslDomainTags();
-      document.getElementById('sslIssueModal').style.display = 'flex';
-    }
-
-    function closeSslIssueModal() {
-      document.getElementById('sslIssueModal').style.display = 'none';
-    }
-
-    function onCertGroupChanged() {
-      var val = document.getElementById('sslTargetCertGroup').value;
-      var customRow = document.getElementById('customCertGroupRow');
-      if (val === 'custom') {
-        customRow.style.display = 'flex';
-      } else {
-        customRow.style.display = 'none';
-      }
-    }
-
-    function getBaseDomainForSsl() {
-      var val = document.getElementById('sslTargetCertGroup').value;
-      if (val === 'custom') {
-        var custom = (document.getElementById('sslCustomCertName').value || '').trim();
-        return custom || 'smartseth.dev';
-      }
-      return val;
-    }
-
-    function addPresetSubdomain(prefix) {
-      var base = getBaseDomainForSsl();
-      var fqdn = prefix + '.' + base;
-      selectedSslDomains.add(fqdn);
-      renderSslDomainTags();
-      showToast('Added ' + fqdn);
-    }
-
-    function addCustomDomainFromInput() {
-      var input = document.getElementById('sslCustomDomainInput');
-      var val = (input.value || '').trim();
-      if (!val) return;
-
-      var base = getBaseDomainForSsl();
-      var parts = val.split(/[,\s]+/);
-
-      parts.forEach(function(p) {
-        var clean = p.trim().toLowerCase().replace(/[^a-z0-9_\-\.]/g, '');
-        if (!clean) return;
-
-        // If user typed a single subdomain word e.g. "mytenant", append base domain
-        if (!clean.includes('.')) {
-          clean = clean + '.' + base;
-        }
-        selectedSslDomains.add(clean);
-      });
-
-      input.value = '';
-      renderSslDomainTags();
-      showToast('Added ' + parts.length + ' domain(s)');
-    }
-
-    function removeSslDomainTag(domain) {
-      selectedSslDomains.delete(domain);
-      renderSslDomainTags();
-    }
-
-    function clearSslDomainTags() {
-      selectedSslDomains.clear();
-      renderSslDomainTags();
-    }
-
-    function renderSslDomainTags() {
-      var container = document.getElementById('sslSelectedTagsContainer');
-      var countEl = document.getElementById('sslDomainCount');
-      if (!container) return;
-
-      var domains = Array.from(selectedSslDomains);
-      countEl.innerText = domains.length;
-
-      if (domains.length === 0) {
-        container.innerHTML = '<div style="color: var(--text-muted); font-size: 11.5px; padding: 4px;">No domains selected. Click presets above or enter custom subdomains below.</div>';
+    function showAuthError(msg) {
+      const box = document.getElementById('authError');
+      if (!msg) {
+        box.style.display = 'none';
+        box.textContent = '';
         return;
       }
-
-      var html = '';
-      domains.forEach(function(d) {
-        html += '<span class="san-tag interactive">' +
-          '<span>🔒 ' + escapeHtml(d) + '</span>' +
-          '<span class="tag-remove" onclick="removeSslDomainTag(\'' + escapeHtml(d) + '\')">✕</span>' +
-        '</span>';
-      });
-
-      container.innerHTML = html;
+      box.textContent = msg;
+      box.style.display = 'block';
     }
 
-    async function executeSslIssue() {
-      var domains = Array.from(selectedSslDomains);
-      if (domains.length === 0) {
-        showToast('Please add at least one domain to the certificate', 'error');
-        return;
+    function resetAuthFlow() {
+      preAuthToken = '';
+      showAuthError('');
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('totpSetupBox').style.display = 'none';
+      document.getElementById('totpVerifyBox').style.display = 'none';
+      document.getElementById('recoveryBox').style.display = 'none';
+    }
+
+    function enterAuthenticatedApp(user, token) {
+      if (token) {
+        authToken = token;
+        localStorage.setItem(TOKEN_KEY, token);
       }
+      currentUser = user;
+      document.getElementById('authGate').style.display = 'none';
+      document.getElementById('appShell').style.display = 'block';
+      document.getElementById('userNameText').textContent = user.name || 'Platform Admin';
+      document.getElementById('userEmailText').textContent = user.email || '';
+      const roleBadges = document.getElementById('userRoleBadges');
+      roleBadges.innerHTML = (user.roles || []).map(r => `<span class="badge badge-blue">${escapeHtml(r)}</span>`).join('');
 
-      var certName = getBaseDomainForSsl();
-      var challengeType = document.getElementById('sslChallengeMethod').value;
-      var email = document.getElementById('sslAdminEmail').value || 'admin@smartseth.com';
+      const canOps = hasPerm('cluster.ops');
+      const canSsl = hasPerm('ssl.manage') || canOps;
+      document.getElementById('cleanupLockBadge').style.display = canOps ? 'none' : 'inline-flex';
+      document.getElementById('sslLockBadge').style.display = canSsl ? 'none' : 'inline-flex';
+      document.getElementById('cleanupSafeBtn').disabled = !canOps;
+      document.getElementById('cleanupAggrBtn').disabled = !canOps;
+      document.getElementById('sslSyncBtn').disabled = !canSsl;
+      document.getElementById('sslRenewBtn').disabled = !canSsl;
+      document.getElementById('kpiOpsAccess').textContent = canOps ? 'Full Cluster Ops' : 'Read-Only Logs';
 
-      closeSslIssueModal();
-      document.getElementById('sslModalTitle').innerText = 'Requesting SSL for ' + domains.length + ' domains (' + certName + ')...';
-      document.getElementById('sslTerminal').innerHTML = '<div style="color: var(--text-muted);">Executing certbot certonly and auto-syncing Kubernetes TLS secrets...</div>';
-      document.getElementById('sslModal').style.display = 'flex';
+      setPlatformLinks();
+      loadInitialData();
+    }
 
+    function logout(resetNotice = true) {
+      clearInterval(streamTimer);
+      authToken = '';
+      currentUser = null;
+      localStorage.removeItem(TOKEN_KEY);
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('authGate').style.display = 'flex';
+      resetAuthFlow();
+      if (resetNotice) showToast('Signed out');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthError('');
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
       try {
-        var res = await fetch('/api/ssl/issue', {
+        const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            certName: certName,
-            domains: domains,
-            email: email,
-            challengeType: challengeType
-          })
+            email: document.getElementById('loginEmail').value.trim(),
+            password: document.getElementById('loginPassword').value,
+          }),
         });
-
-        var data = await res.json();
-        document.getElementById('sslTerminal').innerHTML = '<pre style="white-space: pre-wrap; color: #34d399;">' + escapeHtml(data.log || data.message) + '</pre>';
-        showToast(data.message || 'SSL Certificate Process Completed', data.success ? 'success' : 'error');
-        loadSslCertificates();
-      } catch (err) {
-        document.getElementById('sslTerminal').innerHTML = '<div style="color: var(--error);">SSL request failed: ' + err.message + '</div>';
-        showToast('SSL Error: ' + err.message, 'error');
-      }
-    }
-
-    // SSL Certificate Management
-    async function loadSslCertificates() {
-      try {
-        var res = await fetch('/api/ssl/certificates');
-        var data = await res.json();
-        sslCertificates = data.certificates || [];
-        renderSslCards();
-
-        if (sslCertificates.length > 0) {
-          var minDays = Math.min(...sslCertificates.map(c => c.daysLeft || 88));
-          document.getElementById('val-ssl-days').innerText = minDays + ' days left';
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Login failed');
+        if (data.requiresTotpSetup) {
+          preAuthToken = data.preAuthToken;
+          document.getElementById('loginForm').style.display = 'none';
+          document.getElementById('totpSetupBox').style.display = 'block';
+          document.getElementById('totpQrImg').src = data.qrDataUrl || '';
+          document.getElementById('totpManualSecret').textContent = data.manualSecret || '';
+          document.getElementById('totpSetupCode').focus();
+        } else if (data.requiresTotpVerify) {
+          preAuthToken = data.preAuthToken;
+          document.getElementById('loginForm').style.display = 'none';
+          document.getElementById('totpVerifyBox').style.display = 'block';
+          document.getElementById('totpVerifyUserHint').textContent = `Account: ${data.user?.email || ''}`;
+          document.getElementById('totpVerifyCode').focus();
+        } else if (data.token && data.user) {
+          enterAuthenticatedApp(data.user, data.token);
+        } else {
+          throw new Error('Unexpected authentication response');
         }
-      } catch (e) {}
-    }
-
-    function renderSslCards() {
-      var grid = document.getElementById('sslCertGrid');
-      if (!grid) return;
-      var html = '';
-
-      // Only display the Master Let's Encrypt certificates (smartseth.com & smartseth.dev)
-      // All underlying Kubernetes Ingress secrets (dev & prod) are synced automatically in the background.
-      var masterCerts = sslCertificates.filter(function(c) { return !c.isSecret; });
-      if (masterCerts.length === 0) {
-        masterCerts = sslCertificates; // Fallback if isSecret is not present
+      } catch (err) {
+        showAuthError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In with 2FA';
       }
+    });
 
-      masterCerts.forEach(function(c) {
-        var isExpiring = c.daysLeft < 20;
-        var badgeClass = c.daysLeft <= 0 ? 'Expired' : (isExpiring ? 'ExpiringSoon' : 'Valid');
-        var sanHtml = (c.domains || []).map(function(d) { return '<span class="san-tag">🔒 ' + d + '</span>'; }).join('');
-        var isBhutale = c.name.includes('bhutale');
-        var isCom = c.name.includes('.com');
-        var envLabel = isBhutale ? 'PERSONAL (ar.bhutale.in)' : (isCom ? 'PROD (*.smartseth.com)' : 'DEV (*.smartseth.dev)');
-        var envColor = isBhutale ? '#a855f7' : (isCom ? '#10b981' : '#0ea5e9');
-        var secretName = isBhutale ? 'tls-certs-bhutale' : (isCom ? 'tls-certs-com' : 'tls-certs-dev');
-        var nsTargets = isBhutale ? '<code>dev</code>, <code>prod</code> & <code>personal</code>' : '<code>dev</code> & <code>prod</code>';
-
-        html += '<div class="ssl-card">' +
-          '<div style="display: flex; justify-content: space-between; align-items: flex-start;">' +
-            '<div>' +
-              '<div style="font-size: 11px; font-weight: 700; color: ' + envColor + '; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">' + envLabel + '</div>' +
-              '<h4 style="font-size: 17px; font-weight: 800; color: var(--text-main);">' + c.name + '</h4>' +
-              '<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Issuer: <b>' + (c.issuer || "Let's Encrypt") + '</b></div>' +
-            '</div>' +
-            '<span class="status-badge ' + badgeClass + '">' + (c.daysLeft > 0 ? '● ' + c.daysLeft + ' Days Left' : 'Expired') + '</span>' +
-          '</div>' +
-
-          '<div style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #10b981; background: rgba(16, 185, 129, 0.08); padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid rgba(16, 185, 129, 0.2);">' +
-            '<span>⚡</span>' +
-            '<span><b>Auto-Synced to K8s Secrets:</b> <code>' + secretName + '</code> in ' + nsTargets + '</span>' +
-          '</div>' +
-
-          '<div>' +
-            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
-              '<div style="font-size: 11px; font-weight: 700; color: var(--text-muted);">Covered Domains & Subdomains (' + (c.domains?.length || 1) + '):</div>' +
-              '<button class="btn-action" style="padding: 2px 8px; font-size: 11px; font-weight: 700; color: var(--primary);" onclick="openSslIssueModal(\'' + c.name + '\')">➕ Add Subdomain</button>' +
-            '</div>' +
-            '<div class="san-tags-container">' + sanHtml + '</div>' +
-          '</div>' +
-
-          '<div style="background: var(--bg-input); padding: 8px 12px; border-radius: var(--radius-sm); font-size: 11.5px; font-family: var(--font-mono);">' +
-            '<div style="color: var(--text-muted);">Expires: <b style="color: var(--text-main);">' + (c.notAfter || '2026-12-26') + '</b></div>' +
-          '</div>' +
-
-          '<div class="card-actions">' +
-            '<button class="btn-action restart" onclick="triggerSslRenew(\'' + c.name + '\')">🔄 Renew Certificate</button>' +
-            '<button class="btn-action" onclick="syncSslSecrets()">📋 Sync to K8s</button>' +
-          '</div>' +
-        '</div>';
-      });
-
-      grid.innerHTML = html;
-    }
-
-    async function triggerSslRenew(domainName) {
-      document.getElementById('sslModalTitle').innerText = 'Renewing SSL: ' + (domainName || 'All Domains') + '...';
-      document.getElementById('sslTerminal').innerHTML = '<div style="color: var(--text-muted);">Executing certbot renewal and synchronizing Kubernetes TLS secrets...</div>';
-      document.getElementById('sslModal').style.display = 'flex';
-
+    document.getElementById('totpSetupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthError('');
+      const btn = document.getElementById('totpSetupBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
       try {
-        var res = await fetch('/api/ssl/renew', {
+        const res = await fetch('/api/auth/totp/setup-verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ domain: domainName, force: true })
+          body: JSON.stringify({
+            preAuthToken,
+            code: document.getElementById('totpSetupCode').value.trim(),
+          }),
         });
-        var data = await res.json();
-        document.getElementById('sslTerminal').innerHTML = '<pre style="white-space: pre-wrap; color: #34d399;">' + escapeHtml(data.log || data.message) + '</pre>';
-        showToast(data.message || 'Renewal complete', data.success ? 'success' : 'error');
-        loadSslCertificates();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Invalid TOTP code');
+        authToken = data.token;
+        localStorage.setItem(TOKEN_KEY, data.token);
+        currentUser = data.user;
+        recoveryCodesCache = data.recoveryCodes || [];
+        document.getElementById('totpSetupBox').style.display = 'none';
+        document.getElementById('recoveryBox').style.display = 'block';
+        document.getElementById('recoveryGrid').innerHTML = recoveryCodesCache
+          .map(c => `<div class="recovery-code">${escapeHtml(c)}</div>`)
+          .join('');
       } catch (err) {
-        document.getElementById('sslTerminal').innerHTML = '<div style="color: var(--error);">Renewal failed: ' + err.message + '</div>';
-        showToast('Renewal error: ' + err.message, 'error');
+        showAuthError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify & Activate 2FA';
+      }
+    });
+
+    document.getElementById('totpVerifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthError('');
+      const btn = document.getElementById('totpVerifyBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        const res = await fetch('/api/auth/totp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            preAuthToken,
+            code: document.getElementById('totpVerifyCode').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Invalid 2FA code');
+        enterAuthenticatedApp(data.user, data.token);
+      } catch (err) {
+        showAuthError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify & Open Logs';
+      }
+    });
+
+    function copyManualSecret() {
+      const txt = document.getElementById('totpManualSecret').textContent;
+      navigator.clipboard.writeText(txt);
+      showToast('Manual TOTP key copied');
+    }
+
+    function copyRecoveryCodes() {
+      navigator.clipboard.writeText(recoveryCodesCache.join('\n'));
+      showToast('Recovery codes copied');
+    }
+
+    function finishRecoverySetup() {
+      if (currentUser && authToken) enterAuthenticatedApp(currentUser, authToken);
+    }
+
+    async function bootstrapAuth() {
+      if (!authToken) return;
+      try {
+        const data = await apiFetch('/api/auth/me');
+        if (data?.user) enterAuthenticatedApp(data.user, authToken);
+      } catch {
+        logout(false);
+      }
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-panel').forEach(el => el.classList.remove('active'));
+      document.getElementById(`view-${view}`).classList.add('active');
+      document.querySelectorAll('.nav-item[data-view]').forEach(el => {
+        el.classList.toggle('active', el.dataset.view === view);
+      });
+      document.getElementById('sidebar').classList.remove('open');
+      refreshCurrentView();
+    }
+
+    function refreshCurrentView() {
+      if (currentView === 'logs') fetchLogs();
+      else if (currentView === 'pods') fetchMetrics();
+      else if (currentView === 'trace') fetchEvents();
+      else if (currentView === 'cleanup') fetchCleanupStatus();
+      else if (currentView === 'ssl') fetchSslCerts();
+    }
+
+    function onScopeChange() {
+      fetchServices();
+      refreshCurrentView();
+    }
+
+    function scopeParams() {
+      const ns = document.getElementById('nsSelect').value;
+      const env = document.getElementById('envSelect').value;
+      return `ns=${encodeURIComponent(ns)}&env=${encodeURIComponent(env)}`;
+    }
+
+    async function loadInitialData() {
+      await fetchServices();
+      await fetchMetrics();
+      await fetchLogs();
+      clearInterval(streamTimer);
+      streamTimer = setInterval(() => {
+        if (autoStream && currentView === 'logs') fetchLogs();
+      }, 3000);
+    }
+
+    async function fetchServices() {
+      try {
+        const data = await apiFetch(`/api/services?${scopeParams()}`);
+        servicesList = data.services || [];
+        document.getElementById('svcCountBadge').textContent = String(servicesList.length);
+        renderServices();
+        updateActiveSvcHeader();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function renderServices() {
+      const q = (document.getElementById('svcSearchInput').value || '').trim().toLowerCase();
+      const filtered = servicesList.filter(s => !q || s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q));
+      const byCat = {};
+      filtered.forEach(s => {
+        const cat = s.category || 'Services';
+        if (!byCat[cat]) byCat[cat] = [];
+        byCat[cat].push(s);
+      });
+      const container = document.getElementById('servicesList');
+      container.innerHTML = Object.entries(byCat).map(([cat, items]) => `
+        <div>
+          <div class="cat-title">${escapeHtml(cat)}</div>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+            ${items.map(s => {
+              const isAct = s.id === activeService && (!activeTargetNs || activeTargetNs === (s.targetNs || ''));
+              const dotCls = s.status === 'Healthy' ? 'dot-green' : (s.status === 'Missing' || s.status === 'Stopped' ? 'dot-amber' : 'dot-red');
+              return `
+                <button class="svc-item ${isAct ? 'active' : ''}" onclick="selectService('${escapeHtml(s.id)}','${escapeHtml(s.targetNs || '')}')">
+                  <div style="min-width:0;">
+                    <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.name)}</div>
+                    <div class="svc-meta">${escapeHtml(s.id)} ${s.targetNs ? '· ' + escapeHtml(s.targetNs) : ''}</div>
+                  </div>
+                  <span class="dot ${dotCls}" title="${escapeHtml(s.status || 'Unknown')}"></span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('') || '<div style="color:var(--muted);font-size:12.5px;padding:12px;">No matching services.</div>';
+    }
+
+    function selectService(id, targetNs) {
+      activeService = id;
+      activeTargetNs = targetNs || '';
+      renderServices();
+      updateActiveSvcHeader();
+      fetchLogs();
+    }
+
+    function updateActiveSvcHeader() {
+      const svc = servicesList.find(s => s.id === activeService) || { name: activeService, id: activeService, status: '--' };
+      document.getElementById('activeSvcTitle').textContent = svc.name || activeService;
+      document.getElementById('activeSvcMeta').textContent = `${svc.id} · Status: ${svc.status || '--'} · Ready: ${svc.readyPods || 0}/${svc.totalPods || 0}`;
+    }
+
+    function setLogLevel(lvl) {
+      logLevel = lvl;
+      document.querySelectorAll('.level-pill').forEach(btn => btn.classList.toggle('active', btn.dataset.level === lvl));
+      fetchLogs();
+    }
+
+    function debounceFetchLogs() {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(fetchLogs, 280);
+    }
+
+    async function fetchLogs() {
+      if (!authToken) return;
+      try {
+        const tail = document.getElementById('tailSelect').value;
+        const search = document.getElementById('logSearchInput').value.trim();
+        const url = `/api/logs?${scopeParams()}&service=${encodeURIComponent(activeService)}&targetNs=${encodeURIComponent(activeTargetNs)}&tail=${tail}&level=${logLevel}&search=${encodeURIComponent(search)}`;
+        const data = await apiFetch(url);
+        rawLogs = data.logs || [];
+        renderLogs(search);
+      } catch (err) {
+        document.getElementById('logTerminal').innerHTML = `<div class="log-line log-err">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderLogs(search) {
+      const term = document.getElementById('logTerminal');
+      if (!rawLogs.length) {
+        term.innerHTML = '<div style="color:var(--muted);">No matching log lines.</div>';
+        return;
+      }
+      const q = (search || '').toLowerCase();
+      term.innerHTML = rawLogs.map(line => {
+        const isErr = /error|fail|exception|fatal|unauthorized|\s5\d\d\s|\s40[134]\s/i.test(line);
+        const isWarn = !isErr && /warn|retry|deprecated|timeout/i.test(line);
+        const isOk = !isErr && !isWarn && /success|connected|listening|200\sOK|201/i.test(line);
+        const cls = isErr ? 'log-err' : (isWarn ? 'log-warn' : (isOk ? 'log-ok' : ''));
+        let html = escapeHtml(line);
+        if (q) {
+          const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig');
+          html = html.replace(re, '<mark class="hl">$1</mark>');
+        }
+        return `<div class="log-line ${cls}">${html}</div>`;
+      }).join('');
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function toggleAutoStream() {
+      autoStream = !autoStream;
+      const btn = document.getElementById('autoStreamBtn');
+      btn.textContent = `Auto-Stream: ${autoStream ? 'ON' : 'OFF'}`;
+      btn.className = `btn btn-sm ${autoStream ? 'btn-success' : ''}`;
+    }
+
+    function copyLogs() {
+      navigator.clipboard.writeText(rawLogs.join('\n'));
+      showToast('Copied logs to clipboard');
+    }
+
+    function downloadLogs() {
+      const blob = new Blob([rawLogs.join('\n')], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${activeService}-${new Date().toISOString().slice(0, 19)}.log`;
+      a.click();
+    }
+
+    async function fetchMetrics() {
+      try {
+        const data = await apiFetch(`/api/metrics?${scopeParams()}`);
+        const pods = data.pods || [];
+        const running = pods.filter(p => p.status === 'Running').length;
+        const issues = pods.length - running;
+        document.getElementById('kpiRunningPods').textContent = String(running);
+        document.getElementById('kpiIssuePods').textContent = String(issues);
+        document.getElementById('podHealthBadge').textContent = `${running}/${pods.length}`;
+        const node = data.nodeMetrics?.[0];
+        document.getElementById('kpiNodeUsage').textContent = node ? `${node.cpuPercent} CPU · ${node.memPercent} Mem` : 'Available';
+
+        const canOps = hasPerm('cluster.ops');
+        const grid = document.getElementById('podsGrid');
+        grid.innerHTML = pods.map(p => {
+          const isRun = p.status === 'Running';
+          const depName = p.name.replace(/-[a-z0-9]{8,10}-[a-z0-9]{5}$/, '');
+          return `
+            <div class="pod-card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="min-width:0;">
+                  <div style="font-size:13.5px;font-weight:700;word-break:break-all;">${escapeHtml(p.name)}</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Namespace: ${escapeHtml(p.namespace)} · Age: ${escapeHtml(p.age)}</div>
+                </div>
+                <span class="badge ${isRun ? 'badge-green' : 'badge-red'}">${escapeHtml(p.status)}</span>
+              </div>
+              <div style="display:flex;gap:14px;font-size:12px;color:var(--text-2);">
+                <span>CPU: <strong>${escapeHtml(p.cpu)}</strong></span>
+                <span>Mem: <strong>${escapeHtml(p.memory)}</strong></span>
+                <span>Restarts: <strong>${p.restarts}</strong></span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="openPodLogs('${escapeHtml(depName)}','${escapeHtml(p.namespace)}')">View Logs</button>
+                ${canOps ? `<button class="btn btn-sm btn-warning" onclick="restartDeployment('${escapeHtml(depName)}','${escapeHtml(p.namespace)}')">Restart</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="card">No pods found in selected scope.</div>';
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function openPodLogs(serviceName, ns) {
+      activeService = serviceName;
+      activeTargetNs = ns;
+      switchView('logs');
+      renderServices();
+      updateActiveSvcHeader();
+    }
+
+    async function restartDeployment(service, targetNs) {
+      if (!confirm(`Trigger rolling restart for ${service} in ${targetNs}?`)) return;
+      try {
+        const res = await apiFetch('/api/action/restart', {
+          method: 'POST',
+          body: JSON.stringify({ service, targetNs }),
+        });
+        showToast(res.message || 'Restart triggered');
+        setTimeout(fetchMetrics, 1500);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function runTrace() {
+      const q = document.getElementById('traceQueryInput').value.trim();
+      if (!q) return showToast('Enter a trace query', true);
+      const term = document.getElementById('traceTerminal');
+      term.textContent = 'Correlating logs across services...';
+      try {
+        const data = await apiFetch(`/api/trace?${scopeParams()}&q=${encodeURIComponent(q)}`);
+        const summary = document.getElementById('traceSummary');
+        summary.innerHTML = data.hasError
+          ? `<span class="badge badge-red">Failure detected at ${escapeHtml(data.failedService)}: ${escapeHtml(data.failureReason || '')}</span>`
+          : `<span class="badge badge-green">Matched ${data.totalLogs || 0} log entries across ${(data.hops || []).length} service(s)</span>`;
+        document.getElementById('traceHops').innerHTML = (data.hops || []).map(h => `
+          <div class="hop-chip">
+            <span class="dot ${h.status === 'FAILED' ? 'dot-red' : 'dot-green'}"></span>
+            <span>${escapeHtml(h.name || h.id)}</span>
+          </div>
+        `).join('');
+        term.innerHTML = (data.flow || []).map(f => {
+          const cls = f.level === 'ERROR' ? 'log-err' : (f.level === 'WARN' ? 'log-warn' : (f.level === 'SUCCESS' ? 'log-ok' : ''));
+          return `<div class="log-line ${cls}">[${escapeHtml(f.serviceId)}] ${escapeHtml(f.time)} ${escapeHtml(f.log)}</div>`;
+        }).join('') || '<div style="color:var(--muted);">No matching trace events found.</div>';
+      } catch (err) {
+        term.textContent = err.message;
+      }
+    }
+
+    async function fetchEvents() {
+      try {
+        const data = await apiFetch(`/api/events?${scopeParams()}`);
+        const rows = data.events || [];
+        document.getElementById('eventsTableBody').innerHTML = rows.slice(0, 60).map(e => `
+          <tr>
+            <td><span class="badge ${e.type === 'Warning' ? 'badge-amber' : 'badge-sky'}">${escapeHtml(e.type)}</span></td>
+            <td>${escapeHtml(e.namespace)}</td>
+            <td class="mono" style="font-size:12px;">${escapeHtml(e.component)}</td>
+            <td><strong>${escapeHtml(e.reason)}</strong></td>
+            <td style="max-width:440px;">${escapeHtml(e.message)}</td>
+            <td>${escapeHtml(e.age)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="color:var(--muted);">No cluster events found.</td></tr>';
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function fetchCleanupStatus() {
+      try {
+        const data = await apiFetch('/api/cleanup/status');
+        document.getElementById('cleanDiskUsed').textContent = `${data.disk?.used || '--'} (${data.disk?.usedPercent || '--'})`;
+        document.getElementById('cleanDiskAvail').textContent = data.disk?.available || '--';
+        document.getElementById('cleanDockerCount').textContent = String(data.dockerImagesCount ?? 0);
+        document.getElementById('cleanCtrCount').textContent = String(data.containerdImagesCount ?? 0);
+        document.getElementById('cleanupOutput').textContent = data.previewLog || 'No cleanup preview available.';
+      } catch (err) {
+        document.getElementById('cleanupOutput').textContent = err.message;
+      }
+    }
+
+    async function runCleanup(aggressive) {
+      const label = aggressive ? 'AGGRESSIVE cleanup' : 'Safe unused image cleanup';
+      if (!confirm(`Run ${label}? Running pods are always protected.`)) return;
+      const out = document.getElementById('cleanupOutput');
+      out.textContent = `Running ${label}...`;
+      try {
+        const data = await apiFetch('/api/cleanup/run', {
+          method: 'POST',
+          body: JSON.stringify({ aggressive, dryRun: false }),
+        });
+        out.textContent = data.log || data.message;
+        showToast(data.message || 'Cleanup complete');
+        fetchCleanupStatus();
+      } catch (err) {
+        out.textContent = err.message;
+        showToast(err.message, true);
+      }
+    }
+
+    async function fetchSslCerts() {
+      try {
+        const data = await apiFetch('/api/ssl/certificates');
+        const certs = data.certificates || [];
+        const canSsl = hasPerm('ssl.manage') || hasPerm('cluster.ops');
+        document.getElementById('sslGrid').innerHTML = certs.map(c => {
+          const badgeCls = c.status === 'Valid' ? 'badge-green' : (c.status === 'Expiring Soon' ? 'badge-amber' : 'badge-red');
+          return `
+            <div class="pod-card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <div style="font-size:14px;font-weight:700;">${escapeHtml(c.name)}</div>
+                  <div style="font-size:11.5px;color:var(--muted);">${c.isSecret ? 'Kubernetes TLS Secret' : "Let's Encrypt Cert"}</div>
+                </div>
+                <span class="badge ${badgeCls}">${escapeHtml(c.status)} (${c.daysLeft}d)</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-2);">Issuer: ${escapeHtml(c.issuer || '--')}</div>
+              <div style="font-size:11.5px;color:var(--muted);word-break:break-word;">SANs: ${escapeHtml((c.domains || []).slice(0, 6).join(', '))}${(c.domains || []).length > 6 ? ' +' + ((c.domains || []).length - 6) + ' more' : ''}</div>
+              ${canSsl && !c.isSecret ? `<button class="btn btn-sm" onclick="renewSslCert('${escapeHtml(c.primaryDomain || c.name)}')">Renew Cert</button>` : ''}
+            </div>
+          `;
+        }).join('') || '<div style="color:var(--muted);">No certificates found.</div>';
+      } catch (err) {
+        showToast(err.message, true);
       }
     }
 
     async function syncSslSecrets() {
-      showToast('Synchronizing host TLS certificates to Kubernetes secrets...');
+      const logEl = document.getElementById('sslActionLog');
+      logEl.style.display = 'block';
+      logEl.textContent = 'Syncing TLS secrets across namespaces...';
       try {
-        var res = await fetch('/api/ssl/sync-secrets', { method: 'POST' });
-        var data = await res.json();
-        showToast(data.message, data.success ? 'success' : 'error');
+        const data = await apiFetch('/api/ssl/sync-secrets', { method: 'POST', body: '{}' });
+        logEl.textContent = data.log || data.message;
+        showToast(data.message || 'Secrets synced');
+        fetchSslCerts();
       } catch (err) {
-        showToast('Sync error: ' + err.message, 'error');
+        logEl.textContent = err.message;
+        showToast(err.message, true);
       }
     }
 
-    function closeSslModal() {
-      document.getElementById('sslModal').style.display = 'none';
-    }
-
-    function renderTopology() {
-      var grid = document.getElementById('topologyGrid');
-      var filter = (document.getElementById('topologyFilterInput')?.value || '').toLowerCase();
-      var html = '';
-
-      servicesData.forEach(function(s) {
-        if (filter && !s.name.toLowerCase().includes(filter) && !s.id.toLowerCase().includes(filter) && !s.category.toLowerCase().includes(filter)) {
-          return;
-        }
-
-        var envName = (s.env || (s.k8s && s.k8s.namespace) || currentNamespace).toUpperCase();
-        var isShared = s.isShared || envName === 'SHARED' || envName === 'GLOBAL';
-        var envTag = isShared ? '<span class="env-tag SHARED">SHARED</span>' :
-                     (envName === 'PERSONAL' ? '<span class="env-tag SHARED">PERSONAL</span>' :
-                     (envName === 'PROD' ? '<span class="env-tag PROD">PROD</span>' : '<span class="env-tag DEV">DEV</span>'));
-
-        var status = s.k8s ? s.k8s.status : 'Stopped';
-        var isRunning = status === 'Running';
-        var domainDisplay = s.domain ? s.domain.replace(/^https?:\/\//, '') : '';
-        var replicas = s.deployment?.replicas !== undefined ? s.deployment.replicas : (isRunning ? 1 : 0);
-
-        html += '<div class="service-card">' +
-          '<div class="card-top">' +
-            '<div class="card-icon-title">' +
-              '<div class="service-icon">' + s.icon + '</div>' +
-              '<div>' +
-                '<div class="service-name">' + s.name + '</div>' +
-                '<div class="service-category">' + s.category + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="badge-group">' +
-              '<span class="status-badge ' + status + '">' + (isRunning ? '● Running' : (replicas === 0 ? '○ Stopped' : status)) + '</span>' +
-              envTag +
-            '</div>' +
-          '</div>' +
-
-          '<div class="service-desc">' + (s.desc || '') + '</div>' +
-
-          (s.domain ? 
-            '<div class="service-domain-row">' +
-              '<a href="' + s.domain + '" target="_blank" class="domain-url" title="' + s.domain + '">🔗 ' + domainDisplay + ' ↗</a>' +
-              '<button class="btn-copy" onclick="navigator.clipboard.writeText(\'' + s.domain + '\'); showToast(\'Copied ' + s.domain + '\');" title="Copy URL">📋</button>' +
-            '</div>' : ''
-          ) +
-
-          '<div class="resource-row">' +
-            '<div class="resource-col"><span class="resource-label">CPU</span><span class="resource-val">' + (s.k8s?.cpu || '< 5m') + '</span></div>' +
-            '<div class="resource-col"><span class="resource-label">RAM</span><span class="resource-val">' + (s.k8s?.memory || '24Mi') + '</span></div>' +
-            '<div class="resource-col"><span class="resource-label">Restarts</span><span class="resource-val">' + (s.k8s?.restarts || 0) + '</span></div>' +
-          '</div>' +
-
-          '<div class="card-actions">' +
-            '<button class="btn-action restart" onclick="restartService(\'' + s.id + '\')">🔄 Restart</button>' +
-            (replicas > 0 ? 
-              '<button class="btn-action stop" onclick="scaleService(\'' + s.id + '\', 0)">⏹️ Stop</button>' :
-              '<button class="btn-action start" onclick="scaleService(\'' + s.id + '\', 1)">▶️ Start</button>'
-            ) +
-            '<button class="btn-action" onclick="inspectServiceLogs(\'' + s.id + '\')">📜 Logs</button>' +
-          '</div>' +
-        '</div>';
-      });
-
-      grid.innerHTML = html;
-    }
-
-    function renderPodsTable() {
-      var tbody = document.getElementById('podsTableBody');
-      var mobileList = document.getElementById('mobilePodsList');
-      if (!tbody) return;
-
-      var tableHtml = '';
-      var mobileHtml = '';
-
-      servicesData.forEach(function(s) {
-        var status = s.k8s ? s.k8s.status : 'Stopped';
-        var isRunning = status === 'Running';
-        var replicas = s.deployment?.replicas !== undefined ? s.deployment.replicas : (isRunning ? 1 : 0);
-
-        tableHtml += '<tr>' +
-          '<td><b>' + s.icon + ' ' + s.name + '</b></td>' +
-          '<td><span style="color:var(--text-muted)">' + s.category + '</span></td>' +
-          '<td><span class="status-badge ' + status + '">' + (isRunning ? 'Running' : (replicas === 0 ? 'Stopped' : status)) + '</span></td>' +
-          '<td><code style="color:var(--accent); font-family:var(--font-mono); font-size:12px;">' + (s.k8s?.podName || s.id) + '</code></td>' +
-          '<td><b style="font-family:var(--font-mono); color:var(--primary)">' + (s.k8s?.cpu || '< 5m') + '</b></td>' +
-          '<td><b style="font-family:var(--font-mono); color:var(--success)">' + (s.k8s?.memory || '24Mi') + '</b></td>' +
-          '<td>' + (s.k8s?.restarts || 0) + '</td>' +
-          '<td><span style="color:var(--text-muted); font-size:12px;">' + (s.k8s?.age || '--') + '</span></td>' +
-          '<td>' +
-            '<div style="display:flex; gap:6px;">' +
-              '<button class="btn-action restart" style="padding:4px 8px; font-size:11px;" onclick="restartService(\'' + s.id + '\')">🔄</button>' +
-              (replicas > 0 ? 
-                '<button class="btn-action stop" style="padding:4px 8px; font-size:11px;" onclick="scaleService(\'' + s.id + '\', 0)">⏹️</button>' :
-                '<button class="btn-action start" style="padding:4px 8px; font-size:11px;" onclick="scaleService(\'' + s.id + '\', 1)">▶️</button>'
-              ) +
-              '<button class="btn-action" style="padding:4px 8px; font-size:11px;" onclick="inspectServiceLogs(\'' + s.id + '\')">📜</button>' +
-            '</div>' +
-          '</td>' +
-        '</tr>';
-
-        mobileHtml += '<div class="service-card">' +
-          '<div class="card-top">' +
-            '<div class="card-icon-title">' +
-              '<div class="service-icon">' + s.icon + '</div>' +
-              '<div>' +
-                '<div class="service-name">' + s.name + '</div>' +
-                '<div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">' + (s.k8s?.podName || s.id) + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<span class="status-badge ' + status + '">' + (isRunning ? 'Running' : (replicas === 0 ? 'Stopped' : status)) + '</span>' +
-          '</div>' +
-          '<div class="resource-row">' +
-            '<div class="resource-col"><span class="resource-label">CPU</span><span class="resource-val">' + (s.k8s?.cpu || '< 5m') + '</span></div>' +
-            '<div class="resource-col"><span class="resource-label">RAM</span><span class="resource-val">' + (s.k8s?.memory || '24Mi') + '</span></div>' +
-            '<div class="resource-col"><span class="resource-label">Restarts</span><span class="resource-val">' + (s.k8s?.restarts || 0) + '</span></div>' +
-          '</div>' +
-          '<div class="card-actions">' +
-            '<button class="btn-action restart" onclick="restartService(\'' + s.id + '\')">🔄 Restart</button>' +
-            (replicas > 0 ? 
-              '<button class="btn-action stop" onclick="scaleService(\'' + s.id + '\', 0)">⏹️ Stop</button>' :
-              '<button class="btn-action start" onclick="scaleService(\'' + s.id + '\', 1)">▶️ Start</button>'
-            ) +
-            '<button class="btn-action" onclick="inspectServiceLogs(\'' + s.id + '\')">📜 Logs</button>' +
-          '</div>' +
-        '</div>';
-      });
-
-      tbody.innerHTML = tableHtml;
-      if (mobileList) mobileList.innerHTML = mobileHtml;
-    }
-
-    function filterTopology() { renderTopology(); }
-
-    async function restartService(serviceId) {
-      showToast('Triggering rolling restart for ' + serviceId + '...');
+    async function renewSslCert(domain) {
+      if (!confirm(`Trigger Certbot SSL renewal${domain ? ' for ' + domain : ''}?`)) return;
+      const logEl = document.getElementById('sslActionLog');
+      logEl.style.display = 'block';
+      logEl.textContent = 'Running SSL renewal...';
       try {
-        var res = await fetch('/api/action/restart', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service: serviceId, ns: currentNamespace })
-        });
-        var data = await res.json();
-        if (data.success) {
-          showToast(data.message, 'success');
-          setTimeout(refreshAll, 1500);
-        } else {
-          showToast(data.message || 'Restart failed', 'error');
-        }
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    async function scaleService(serviceId, replicas) {
-      showToast((replicas === 0 ? 'Stopping ' : 'Starting ') + serviceId + '...');
-      try {
-        var res = await fetch('/api/action/scale', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ service: serviceId, ns: currentNamespace, replicas: replicas })
-        });
-        var data = await res.json();
-        if (data.success) {
-          showToast(data.message, 'success');
-          setTimeout(refreshAll, 1500);
-        } else {
-          showToast(data.message || 'Scale failed', 'error');
-        }
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-
-    function inspectServiceLogs(serviceId) {
-      switchTab('stream');
-      document.getElementById('serviceSelect').value = serviceId;
-      fetchServiceLogs();
-    }
-
-    function setLogLevel(lvl) {
-      currentLogLevel = lvl;
-      ['all', 'err', 'warn'].forEach(function(l) {
-        var b = document.getElementById('btn-filter-' + l);
-        if (b) b.className = 'log-filter-btn ' + (l === lvl.toLowerCase() ? 'active' : '');
-      });
-      renderFilteredLogs();
-    }
-
-    async function fetchServiceLogs() {
-      var select = document.getElementById('serviceSelect');
-      var term = document.getElementById('logTerminal');
-      var tail = document.getElementById('tailCountSelect')?.value || '300';
-      var s = select.value;
-      var selectedOpt = select.options[select.selectedIndex];
-      var targetNs = (selectedOpt && selectedOpt.getAttribute('data-ns')) || '';
-      if (targetNs.includes(' ')) targetNs = targetNs.split(' ')[0];
-      term.innerHTML = '<div style="color:var(--text-muted)">Fetching latest logs for ' + s + ' (' + (targetNs || currentNamespace) + ')...</div>';
-
-      try {
-        var url = '/api/logs?service=' + encodeURIComponent(s) + '&ns=' + currentNamespace + '&tail=' + tail + (targetNs ? '&targetNs=' + encodeURIComponent(targetNs) : '');
-        var res = await fetch(url);
-        var data = await res.json();
-        rawLogs = data.logs || [];
-        renderFilteredLogs();
+        const data = await apiFetch('/api/ssl/renew', { method: 'POST', body: JSON.stringify({ domain }) });
+        logEl.textContent = data.log || data.message;
+        showToast(data.message || 'Renewal finished');
+        fetchSslCerts();
       } catch (err) {
-        term.innerHTML = '<div style="color:var(--error)">Error fetching logs: ' + err.message + '</div>';
+        logEl.textContent = err.message;
+        showToast(err.message, true);
       }
     }
 
-    async function loadCleanupStatus() {
-      var term = document.getElementById('cleanupTerminal');
-      if (term) term.innerHTML = '<div style="color:var(--text-muted)">Scanning disk, Docker images, and K3s containerd image store...</div>';
-      try {
-        var res = await fetch('/api/cleanup/status');
-        var data = await res.json();
-        if (data.disk) {
-          document.getElementById('cleanup-disk-used').innerText = data.disk.used + ' (' + data.disk.usedPercent + ')';
-          document.getElementById('cleanup-disk-free').innerText = data.disk.available + ' free / ' + data.disk.total;
-        }
-        document.getElementById('cleanup-docker-count').innerText = data.dockerImagesCount ?? '--';
-        document.getElementById('cleanup-ctr-count').innerText = data.containerdImagesCount ?? '--';
-        if (term) {
-          term.innerHTML = '<pre style="margin:0; white-space:pre-wrap; font-family:var(--font-mono); font-size:12px;">' + escapeHtml(data.previewLog || 'Scan finished.') + '</pre>';
-        }
-      } catch (err) {
-        if (term) term.innerHTML = '<div style="color:var(--error)">Failed to inspect storage: ' + escapeHtml(err.message) + '</div>';
-      }
-    }
-
-    async function runCleanup(aggressive, dryRun) {
-      var term = document.getElementById('cleanupTerminal');
-      if (term) term.innerHTML = '<div style="color:var(--primary)">Running safe cleanup (protecting all running pods)...</div>';
-      showToast(dryRun ? 'Running dry-run preview...' : 'Cleaning unused images & cache...');
-      try {
-        var res = await fetch('/api/cleanup/run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ aggressive: !!aggressive, dryRun: !!dryRun })
-        });
-        var data = await res.json();
-        showToast(data.message || 'Cleanup complete', data.success ? 'success' : 'error');
-        if (term) {
-          term.innerHTML = '<pre style="margin:0; white-space:pre-wrap; font-family:var(--font-mono); font-size:12px;">' + escapeHtml(data.log || data.message) + '</pre>';
-        }
-        loadCleanupStatus();
-      } catch (err) {
-        showToast('Cleanup failed: ' + err.message, 'error');
-        if (term) term.innerHTML = '<div style="color:var(--error)">Cleanup failed: ' + escapeHtml(err.message) + '</div>';
-      }
-    }
-
-    function filterLogs() { renderFilteredLogs(); }
-
-    function renderFilteredLogs() {
-      var term = document.getElementById('logTerminal');
-      var query = (document.getElementById('logSearchInput')?.value || '').toLowerCase();
-
-      if (!rawLogs || rawLogs.length === 0) {
-        term.innerHTML = '<div style="color:var(--text-muted)">No logs recorded yet.</div>';
-        return;
-      }
-
-      var filtered = rawLogs.filter(function(line) {
-        var lower = line.toLowerCase();
-        if (query && !lower.includes(query)) return false;
-        if (currentLogLevel === 'ERR') return /error|fail|exception|fatal|500/i.test(line);
-        if (currentLogLevel === 'WARN') return /warn|warning|retry/i.test(line);
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        term.innerHTML = '<div style="color:var(--text-muted)">No logs match the current filter.</div>';
-        return;
-      }
-
-      var html = '';
-      filtered.forEach(function(line) {
-        var isErr = /error|fail|exception|fatal|500/i.test(line);
-        var isWarn = /warn|warning|retry/i.test(line);
-        var isSucc = /success|connected|started|listening|200 OK/i.test(line);
-        var cls = isErr ? 'err' : (isWarn ? 'warn' : (isSucc ? 'succ' : ''));
-        html += '<div class="log-line ' + cls + '">' + escapeHtml(line) + '</div>';
-      });
-
-      term.innerHTML = html;
-      term.scrollTop = term.scrollHeight;
-    }
-
-    function copyTerminalLogs() {
-      var text = rawLogs.join('\n');
-      navigator.clipboard.writeText(text);
-      showToast('Copied ' + rawLogs.length + ' log lines to clipboard');
-    }
-
-    function downloadTerminalLogs() {
-      var text = rawLogs.join('\n');
-      var blob = new Blob([text], { type: 'text/plain' });
-      var s = document.getElementById('serviceSelect').value;
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = s + '-' + currentNamespace + '-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.log';
-      a.click();
-      showToast('Downloaded log file');
-    }
-
-    function applyQuickFilter(val) {
-      document.getElementById('queryInput').value = val;
-      executeTrace();
-    }
-
-    async function executeTrace() {
-      var q = document.getElementById('queryInput').value.trim();
-      var resultsDiv = document.getElementById('traceResults');
-      if (!q) return;
-
-      resultsDiv.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:40px;">Tracing request hops across all ' + currentNamespace.toUpperCase() + ' pods...</div>';
-
-      try {
-        var res = await fetch('/api/trace?q=' + encodeURIComponent(q) + '&ns=' + currentNamespace);
-        var data = await res.json();
-
-        if (!data || !data.flow || data.flow.length === 0) {
-          resultsDiv.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:40px;">No trace events matched query "<b>' + escapeHtml(q) + '</b>" in ' + currentNamespace.toUpperCase() + '</div>';
-          return;
-        }
-
-        var html = '';
-        data.flow.forEach(function(item) {
-          var cardClass = item.level === 'ERROR' ? 'error' : (item.level === 'WARN' ? 'warn' : (item.level === 'SUCCESS' ? 'success' : ''));
-          html += '<div class="timeline-card ' + cardClass + '">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-              '<div style="display:flex; align-items:center; gap:8px; font-weight:700;">' +
-                '<span>' + item.serviceIcon + '</span>' +
-                '<span>' + item.serviceName + '</span>' +
-              '</div>' +
-              '<span style="font-size:11px; font-family:var(--font-mono); color:var(--text-muted);">' + item.time + '</span>' +
-            '</div>' +
-            '<div style="font-family:var(--font-mono); font-size:11.5px; background:var(--bg-input); padding:8px 10px; border-radius:6px; word-break:break-all;">' + escapeHtml(item.log) + '</div>' +
-          '</div>';
-        });
-        resultsDiv.innerHTML = html;
-      } catch (err) {
-        resultsDiv.innerHTML = '<div style="color:var(--error); text-align:center; padding:40px;">Trace failed: ' + err.message + '</div>';
-      }
-    }
-
-    function escapeHtml(str) {
-      return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    initTheme();
-    initSwipeGestures();
-    switchNamespace(currentNamespace);
-    setInterval(refreshAll, 10000);
+    bootstrapAuth();
   </script>
 </body>
 </html>
