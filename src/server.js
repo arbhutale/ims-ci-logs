@@ -7,8 +7,14 @@ const https = require('https');
 const jwt = require('jsonwebtoken');
 const app = express();
 
+function normalizeAuthBase(rawUrl) {
+  if (!rawUrl) return null;
+  const trimmed = String(rawUrl).trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/auth') ? trimmed : `${trimmed}/auth`;
+}
+
 const AUTH_BACKEND_URLS = [
-  process.env.AUTH_BACKEND_URL,
+  normalizeAuthBase(process.env.AUTH_BACKEND_URL),
   'http://ims-main-backend.prod.svc.cluster.local:8081/api/auth',
   'http://ims-main-backend.dev.svc.cluster.local:8081/api/auth',
 ].filter(Boolean);

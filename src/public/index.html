@@ -907,10 +907,10 @@
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         logout(false);
-        throw new Error(data.message || 'Session expired. Please sign in again.');
+        throw new Error(data.message || data.error || 'Session expired. Please sign in again.');
       }
       if (!res.ok) {
-        throw new Error(data.message || `Request failed (${res.status})`);
+        throw new Error(data.message || data.error || `Request failed (${res.status})`);
       }
       return data;
     }
@@ -989,7 +989,7 @@
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Login failed');
+        if (!res.ok) throw new Error(data.message || data.error || 'Login failed');
         if (data.requiresTotpSetup) {
           preAuthToken = data.preAuthToken;
           document.getElementById('loginForm').style.display = 'none';
@@ -1032,7 +1032,7 @@
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Invalid TOTP code');
+        if (!res.ok) throw new Error(data.message || data.error || 'Invalid TOTP code');
         authToken = data.token;
         localStorage.setItem(TOKEN_KEY, data.token);
         currentUser = data.user;
@@ -1066,7 +1066,7 @@
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Invalid 2FA code');
+        if (!res.ok) throw new Error(data.message || data.error || 'Invalid 2FA code');
         enterAuthenticatedApp(data.user, data.token);
       } catch (err) {
         showAuthError(err.message);
