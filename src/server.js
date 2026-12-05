@@ -704,10 +704,21 @@ app.get('/api/logs', requireLogsAuth('logs.view'), (req, res) => {
   exec(cmd, { maxBuffer: 1024 * 1024 * 8 }, (err, stdout) => {
     let lines = (stdout || '').split('\n').filter(Boolean);
     const totalCount = lines.length;
+    const normalizeForLevelCheck = (l) => l.replace(/([?&]level=)(ERROR|WARN|ALL)/gi, '$1_');
+    const isLogPoll200 = (l) => /"GET \/api\/logs\?/i.test(l) && /\s(200|304)\s/.test(l);
+
     if (levelFilter === 'ERROR') {
-      lines = lines.filter((l) => /error|fail|exception|fatal|unauthorized|\s5\d\d\s|\s40[134]\s/i.test(l));
+      lines = lines.filter((l) => {
+        if (isLogPoll200(l)) return false;
+        const cleaned = normalizeForLevelCheck(l);
+        return /\[error\]|\berror\b|\bfail(ed|ure)?\b|\bexception\b|\bfatal\b|\bunauthorized\b|\s5\d\d\s|\s40[134]\s/i.test(cleaned);
+      });
     } else if (levelFilter === 'WARN') {
-      lines = lines.filter((l) => /warn|retry|deprecated|timeout|error|fail/i.test(l));
+      lines = lines.filter((l) => {
+        if (isLogPoll200(l)) return false;
+        const cleaned = normalizeForLevelCheck(l);
+        return /warn|retry|deprecated|timeout|error|fail/i.test(cleaned);
+      });
     }
     if (searchQuery) {
       lines = lines.filter((l) => l.toLowerCase().includes(searchQuery));

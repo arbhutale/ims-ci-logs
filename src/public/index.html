@@ -1236,8 +1236,10 @@
       }
       const q = (search || '').toLowerCase();
       term.innerHTML = rawLogs.map(line => {
-        const isErr = /error|fail|exception|fatal|unauthorized|\s5\d\d\s|\s40[134]\s/i.test(line);
-        const isWarn = !isErr && /warn|retry|deprecated|timeout/i.test(line);
+        const cleaned = line.replace(/([?&]level=)(ERROR|WARN|ALL)/gi, '$1_');
+        const isPoll200 = /"GET \/api\/logs\?/i.test(line) && /\s(200|304)\s/.test(line);
+        const isErr = !isPoll200 && /\[error\]|\berror\b|\bfail(ed|ure)?\b|\bexception\b|\bfatal\b|\bunauthorized\b|\s5\d\d\s|\s40[134]\s/i.test(cleaned);
+        const isWarn = !isErr && !isPoll200 && /warn|retry|deprecated|timeout/i.test(cleaned);
         const isOk = !isErr && !isWarn && /success|connected|listening|200\sOK|201/i.test(line);
         const cls = isErr ? 'log-err' : (isWarn ? 'log-warn' : (isOk ? 'log-ok' : ''));
         let html = escapeHtml(line);
