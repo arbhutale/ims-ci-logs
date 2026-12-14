@@ -721,6 +721,7 @@
             <div class="kpi-card">
               <span class="kpi-label">Node CPU / Memory</span>
               <span class="kpi-value" id="kpiNodeUsage" style="font-size:20px;color:var(--secondary);">--</span>
+              <button class="btn btn-sm btn-warning" style="margin-top:6px;align-self:flex-start;" onclick="cleanupClusterCpu()">Free / Clean Up CPU</button>
             </div>
             <div class="kpi-card">
               <span class="kpi-label">Access Scope</span>
@@ -1312,6 +1313,17 @@
         }).join('') || '<div class="card">No pods found in selected scope.</div>';
       } catch (err) {
         showToast(err.message, true);
+      }
+    }
+
+    async function cleanupClusterCpu() {
+      if (!confirm('Clean up stuck Pending, Failed, and Completed pods across prod & dev?')) return;
+      try {
+        const res = await apiFetch('/api/cluster/cleanup-cpu', { method: 'POST' });
+        showToast(res.message || 'Cluster CPU cleaned up!');
+        fetchMetrics();
+      } catch (err) {
+        showToast(err.message || 'Cleanup failed', true);
       }
     }
 

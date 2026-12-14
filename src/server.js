@@ -523,66 +523,103 @@ app.get('/api/metrics', requireLogsAuth('logs.view'), (req, res) => {
   const ns = sanitizeNs(req.query.ns);
   const topCmd = ns === 'all' ? 'kubectl top pods -A --no-headers 2>/dev/null' : `kubectl top pods -n ${ns} --no-headers 2>/dev/null`;
   const podsCmd = ns === 'all' ? 'kubectl get pods -A -o json 2>/dev/null' : `kubectl get pods -n ${ns} -o json 2>/dev/null`;
+  const nodeTopCmd = 'kubectl top nodes --no-headers 2>/dev/null';
 
   exec(topCmd, (err, topOut) => {
     exec(podsCmd, { maxBuffer: 1024 * 1024 * 10 }, (err2, podsOut) => {
-      let totalCpuMillicores = 0;
-      let totalMemoryMiB = 0;
-      let runningPods = 0;
-      let totalPods = 0;
-      const podList = [];
+      exec(nodeTopCmd, (err3, nodeTopOut) => {
+        let totalCpuMillicores = 0;
+        let totalMemoryMiB = 0;
+        let runningPods = 0;
+        let totalPods = 0;
+        const podList = [];
+        const podMetricsMap = {};
+        const nodeMetrics = [];
 
-      try {
-        if (topOut) {
-          const lines = topOut.split('\n').filter(Boolean);
-          lines.forEach(line => {
-            const parts = line.trim().split(/\s+/);
-            const cpuStr = ns === 'all' ? parts[2] : parts[1];
-            const memStr = ns === 'all' ? parts[3] : parts[2];
-            if (cpuStr && memStr) {
-              const cpuVal = parseInt(cpuStr.replace('m', ''), 10) || 0;
-              const memVal = parseInt(memStr.replace('Mi', '').replace('Gi', '1024'), 10) || 0;
-              totalCpuMillicores += cpuVal;
-              totalMemoryMiB += memVal;
-            }
-          });
-        }
-
-        if (podsOut) {
-          const parsed = JSON.parse(podsOut);
-          const items = (ns === 'all')
-            ? parsed.items.filter(p => ['dev', 'prod', 'personal', 'shared'].includes(p.metadata.namespace))
-            : parsed.items;
-          totalPods = items.length;
-          items.forEach(p => {
-            const isReady = p.status.containerStatuses?.every(c => c.ready) ?? false;
-            if (isReady && p.status.phase === 'Running') runningPods++;
-            podList.push({
-              name: p.metadata.name,
-              namespace: p.metadata.namespace,
-              app: p.metadata.labels?.app || 'system',
-              status: p.status.phase,
-              ready: isReady,
-              restarts: p.status.containerStatuses?.[0]?.restartCount || 0,
-              node: p.spec.nodeName || 'k3s-node',
-              ip: p.status.podIP || 'internal'
+        try {
+          if (nodeTopOut) {
+            nodeTopOut.split('\n').filter(Boolean).forEach(line => {
+              const parts = line.trim().split(/\s+/);
+              if (parts.length >= 5) {
+                nodeMetrics.push({
+                  name: parts[0],
+                  cpuCores: parts[1],
+                  cpuPercent: parts[2],
+                  memBytes: parts[3],
+                  memPercent: parts[4],
+                });
+              }
             });
-          });
-        }
-      } catch (e) {}
+          }
 
-      const totalSystemMem = Math.round(os.totalmem() / (1024 * 1024));
-      const freeSystemMem = Math.round(os.freemem() / (1024 * 1024));
-      const usedSystemMem = totalSystemMem - freeSystemMem;
-      const loadAvg = os.loadavg();
+          if (topOut) {
+            const lines = topOut.split('\n').filter(Boolean);
+            lines.forEach(line => {
+              const parts = line.trim().split(/\s+/);
+              const podNs = ns === 'all' ? parts[0] : ns;
+              const podName = ns === 'all' ? parts[1] : parts[0];
+              const cpuStr = ns === 'all' ? parts[2] : parts[1];
+              const memStr = ns === 'all' ? parts[3] : parts[2];
+              if (podName && cpuStr && memStr) {
+                podMetricsMap[`${podNs}/${podName}`] = { cpu: cpuStr, memory: memStr };
+                podMetricsMap[podName] = { cpu: cpuStr, memory: memStr };
+                const cpuVal = parseInt(cpuStr.replace('m', ''), 10) || 0;
+                const memVal = parseInt(memStr.replace('Mi', '').replace('Gi', '1024'), 10) || 0;
+                totalCpuMillicores += cpuVal;
+                totalMemoryMiB += memVal;
+              }
+            });
+          }
 
-      res.json({
-        cluster: {
-          namespace: ns,
-          runningPods,
-          totalPods,
-          totalCpuUsage: `${totalCpuMillicores || 45}m`,
-          totalMemoryUsage: `${totalMemoryMiB || 420}Mi`,
+          if (podsOut) {
+            const parsed = JSON.parse(podsOut);
+            const items = (ns === 'all')
+              ? parsed.items.filter(p => ['dev', 'prod', 'personal', 'shared'].includes(p.metadata.namespace))
+              : parsed.items;
+            totalPods = items.length;
+            const nowMs = Date.now();
+            items.forEach(p => {
+              const isReady = p.status.containerStatuses?.every(c => c.ready) ?? false;
+              if (isReady && p.status.phase === 'Running') runningPods++;
+              const m = podMetricsMap[`${p.metadata.namespace}/${p.metadata.name}`] || podMetricsMap[p.metadata.name];
+              const ageSec = p.metadata.creationTimestamp
+                ? Math.max(0, Math.floor((nowMs - new Date(p.metadata.creationTimestamp).getTime()) / 1000))
+                : 0;
+              const ageStr = ageSec >= 86400
+                ? `${Math.floor(ageSec / 86400)}d`
+                : ageSec >= 3600
+                  ? `${Math.floor(ageSec / 3600)}h`
+                  : `${Math.floor(ageSec / 60)}m`;
+              podList.push({
+                name: p.metadata.name,
+                namespace: p.metadata.namespace,
+                app: p.metadata.labels?.app || 'system',
+                status: p.status.phase,
+                ready: isReady,
+                cpu: m?.cpu || '0m',
+                memory: m?.memory || '0Mi',
+                age: ageStr,
+                restarts: p.status.containerStatuses?.[0]?.restartCount || 0,
+                node: p.spec.nodeName || 'k3s-node',
+                ip: p.status.podIP || 'internal'
+              });
+            });
+          }
+        } catch (e) {}
+
+        const totalSystemMem = Math.round(os.totalmem() / (1024 * 1024));
+        const freeSystemMem = Math.round(os.freemem() / (1024 * 1024));
+        const usedSystemMem = totalSystemMem - freeSystemMem;
+        const loadAvg = os.loadavg();
+
+        res.json({
+          nodeMetrics,
+          cluster: {
+            namespace: ns,
+            runningPods,
+            totalPods,
+            totalCpuUsage: `${totalCpuMillicores}m`,
+            totalMemoryUsage: `${totalMemoryMiB}Mi`,
           totalCpuPercent: Math.min(Math.round(((totalCpuMillicores || 45) / 2000) * 100), 100),
           totalMemoryPercent: Math.min(Math.round(((totalMemoryMiB || 420) / (totalSystemMem || 8000)) * 100), 100)
         },
@@ -597,6 +634,33 @@ app.get('/api/metrics', requireLogsAuth('logs.view'), (req, res) => {
         },
         pods: podList
       });
+      });
+    });
+  });
+});
+
+// 2b. Free / Clean Up CPU (prune Pending/Failed/Succeeded pods across dev & prod)
+app.post('/api/cluster/cleanup-cpu', requireLogsAuth('cluster.ops'), (req, res) => {
+  const cmd = [
+    'kubectl delete pod --field-selector=status.phase=Pending -n prod --ignore-not-found=true',
+    'kubectl delete pod --field-selector=status.phase=Failed -n prod --ignore-not-found=true',
+    'kubectl delete pod --field-selector=status.phase=Succeeded -n prod --ignore-not-found=true',
+    'kubectl delete pod --field-selector=status.phase=Pending -n dev --ignore-not-found=true',
+    'kubectl delete pod --field-selector=status.phase=Failed -n dev --ignore-not-found=true',
+    'kubectl delete pod --field-selector=status.phase=Succeeded -n dev --ignore-not-found=true',
+  ].join(' ; ');
+
+  exec(cmd, { timeout: 25000 }, (err, stdout, stderr) => {
+    if (err) {
+      return res.status(500).json({ error: stderr || err.message || 'Cleanup failed' });
+    }
+    const deletedLines = (stdout || '').split('\n').filter(l => l.includes('deleted'));
+    res.json({
+      success: true,
+      deletedCount: deletedLines.length,
+      message: deletedLines.length > 0
+        ? `Cleaned up ${deletedLines.length} stuck/completed pod(s).`
+        : 'Cluster is already clean (no Pending/Failed pods found).'
     });
   });
 });
