@@ -1217,50 +1217,38 @@ app.post('/api/ssl/upload', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, 
   }
 });
 
-// Sync existing host certs to Kubernetes secrets without regenerating
+// Sync existing host certs to canonical Kubernetes TLS secrets only (no duplicates)
 app.post('/api/ssl/sync-secrets', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
   const syncScript = `
-    echo "=== Syncing Let's Encrypt certificates to Kubernetes secrets ===";
-    for d in smartseth.dev smartseth.com ar.bhutale.in; do
-      if [ -f "/etc/letsencrypt/live/$d/fullchain.pem" ] && [ -f "/etc/letsencrypt/live/$d/privkey.pem" ]; then
-        if [ "$d" = "ar.bhutale.in" ]; then
-          sec_name="tls-certs-bhutale";
-        else
-          sec_name="tls-certs-\${d##*.}";
-        fi
-        for ns in dev prod personal; do
-          if ! kubectl get ns "$ns" >/dev/null 2>&1; then
-            echo "⏭️ Skipping namespace [$ns] (not present on this server).";
-            continue;
-          fi
-          echo "Updating $sec_name in [$ns]...";
-          kubectl create secret tls "$sec_name" \\
-            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
-            --key="/etc/letsencrypt/live/$d/privkey.pem" \\
+    echo "=== Syncing canonical Let's Encrypt certificates to Kubernetes TLS secrets ===";
+    sync_one() {
+      local cert_dir="$1"
+      local ns="$2"
+      local secret_name="$3"
+      if [ -f "/etc/letsencrypt/live/$cert_dir/fullchain.pem" ] && [ -f "/etc/letsencrypt/live/$cert_dir/privkey.pem" ]; then
+        if kubectl get ns "$ns" >/dev/null 2>&1; then
+          echo "Updating $ns/$secret_name from $cert_dir...";
+          kubectl create secret tls "$secret_name" \\
+            --cert="/etc/letsencrypt/live/$cert_dir/fullchain.pem" \\
+            --key="/etc/letsencrypt/live/$cert_dir/privkey.pem" \\
             --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
-
-          if [ "$d" = "smartseth.dev" ] && [ "$ns" = "dev" ]; then
-            kubectl create secret tls ims-tls-dev-secret \\
-              --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
-              --key="/etc/letsencrypt/live/$d/privkey.pem" \\
-              --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
-          elif [ "$d" = "smartseth.com" ] && [ "$ns" = "prod" ]; then
-            kubectl create secret tls ims-tls-secret \\
-              --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
-              --key="/etc/letsencrypt/live/$d/privkey.pem" \\
-              --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
-          fi
-        done
+        else
+          echo "⏭️ Skipping $ns/$secret_name (namespace [$ns] not present on this server).";
+        fi
       fi
-    done;
-    echo "=== All existing namespace TLS secrets successfully updated ===";
+    }
+    sync_one "smartseth.com-wildcard" "prod" "ims-tls-secret"
+    sync_one "smartseth.dev" "dev" "ims-tls-dev-secret"
+    sync_one "ar.bhutale.in" "dev" "tls-certs-bhutale"
+    sync_one "omni.bhutale.in" "dev" "omnilife-tls-secret"
+    echo "=== Canonical Kubernetes TLS secrets synced (no duplicates created) ===";
   `;
 
   exec(syncScript, (err, stdout, stderr) => {
     const output = (stdout || '') + '\n' + (stderr || '');
     res.json({
       success: !err,
-      message: err ? 'Secret sync encountered an issue' : 'All Kubernetes TLS secrets synced successfully',
+      message: err ? 'Secret sync encountered an issue' : 'Canonical Kubernetes TLS secrets synced successfully',
       log: output
     });
   });
