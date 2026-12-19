@@ -823,10 +823,104 @@
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn" onclick="fetchSslCerts()">Refresh Certs</button>
-                <button id="sslSyncBtn" class="btn btn-primary" onclick="syncSslSecrets()">Sync K8s TLS Secrets</button>
+                <button id="sslIssueToggleBtn" class="btn btn-primary" onclick="toggleSslPanel('sslIssuePanel')">+ Issue / Expand 90-Day SSL</button>
+                <button id="sslUploadToggleBtn" class="btn" onclick="toggleSslPanel('sslUploadPanel')">+ Upload Manual Cert</button>
+                <button id="sslSyncBtn" class="btn" onclick="syncSslSecrets()">Sync K8s TLS Secrets</button>
                 <button id="sslRenewBtn" class="btn btn-warning" onclick="renewSslCert('')">Renew Expiring Certs</button>
               </div>
             </div>
+
+            <!-- Issue / Expand Let's Encrypt 90-Day SSL Form -->
+            <div id="sslIssuePanel" style="display:none;margin-bottom:14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,rgba(255,255,255,0.03));">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="font-size:15px;font-weight:700;">Issue / Expand Let's Encrypt 90-Day SSL</h3>
+                <button class="btn btn-sm" onclick="toggleSslPanel('sslIssuePanel')">Close</button>
+              </div>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Add one or more domains/subdomains (comma or newline separated). Certbot will issue a new 90-day cert or expand the existing certificate group and sync it to K8s TLS secrets on this server.</p>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Certificate Group Name</label>
+                  <input id="sslIssueCertName" class="input" type="text" placeholder="smartseth.dev or api.example.com" style="width:100%;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">K8s Secret Name (optional)</label>
+                  <input id="sslIssueSecretName" class="input" type="text" placeholder="auto (e.g. tls-certs-dev)" style="width:100%;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Namespace</label>
+                  <select id="sslIssueNamespace" class="input" style="width:100%;">
+                    <option value="auto">Auto (existing on this server)</option>
+                    <option value="prod">prod</option>
+                    <option value="dev">dev</option>
+                    <option value="personal">personal</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Challenge Type</label>
+                  <select id="sslIssueChallenge" class="input" style="width:100%;">
+                    <option value="webroot">webroot (/var/www/certbot)</option>
+                    <option value="standalone">standalone</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Email</label>
+                  <input id="sslIssueEmail" class="input" type="email" value="admin@smartseth.com" style="width:100%;" />
+                </div>
+              </div>
+              <div style="margin-top:10px;">
+                <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Domains / Subdomains (comma or newline separated)</label>
+                <textarea id="sslIssueDomains" class="input" rows="3" placeholder="sub1.smartseth.dev&#10;sub2.smartseth.dev" style="width:100%;font-family:monospace;font-size:12px;"></textarea>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                <button id="sslIssueSubmitBtn" class="btn btn-primary" onclick="submitIssueSsl()">Issue / Expand SSL</button>
+              </div>
+            </div>
+
+            <!-- Upload Manual TLS Certificate Form -->
+            <div id="sslUploadPanel" style="display:none;margin-bottom:14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,rgba(255,255,255,0.03));">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="font-size:15px;font-weight:700;">Upload Manual SSL Certificate</h3>
+                <button class="btn btn-sm" onclick="toggleSslPanel('sslUploadPanel')">Close</button>
+              </div>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Paste or pick PEM files (e.g., Cloudflare Origin Cert or custom CA cert) to create/update a Kubernetes TLS secret.</p>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">K8s Secret Name</label>
+                  <input id="sslUploadSecretName" class="input" type="text" placeholder="e.g. ims-tls-secret" style="width:100%;" />
+                </div>
+                <div>
+                  <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Target Namespace</label>
+                  <select id="sslUploadNamespace" class="input" style="width:100%;">
+                    <option value="prod">prod</option>
+                    <option value="dev">dev</option>
+                    <option value="personal">personal</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <label style="font-size:12px;font-weight:600;">Certificate (fullchain.pem / tls.crt)</label>
+                    <input type="file" accept=".pem,.crt,.cer,.txt" onchange="loadPemFile(this, 'sslUploadCert')" style="font-size:11px;max-width:165px;" />
+                  </div>
+                  <textarea id="sslUploadCert" class="input" rows="5" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" style="width:100%;font-family:monospace;font-size:11.5px;"></textarea>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <label style="font-size:12px;font-weight:600;">Private Key (privkey.pem / tls.key)</label>
+                    <input type="file" accept=".pem,.key,.txt" onchange="loadPemFile(this, 'sslUploadKey')" style="font-size:11px;max-width:165px;" />
+                  </div>
+                  <textarea id="sslUploadKey" class="input" rows="5" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" style="width:100%;font-family:monospace;font-size:11.5px;"></textarea>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
+                <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input id="sslUploadReloadGw" type="checkbox" /> Restart <code>ims-api-gateway</code> after saving
+                </label>
+                <button id="sslUploadSubmitBtn" class="btn btn-primary" onclick="submitUploadSsl()">Save TLS Secret</button>
+              </div>
+            </div>
+
             <div id="sslGrid" class="pods-grid"></div>
             <pre id="sslActionLog" class="terminal" style="display:none;margin-top:14px;max-height:240px;border-radius:12px;border:1px solid var(--border);"></pre>
           </div>
@@ -971,6 +1065,12 @@
       document.getElementById('cleanupAggrBtn').disabled = !canOps;
       document.getElementById('sslSyncBtn').disabled = !canSsl;
       document.getElementById('sslRenewBtn').disabled = !canSsl;
+      document.getElementById('sslIssueToggleBtn').disabled = !canSsl;
+      document.getElementById('sslUploadToggleBtn').disabled = !canSsl;
+      const issueSub = document.getElementById('sslIssueSubmitBtn');
+      const uploadSub = document.getElementById('sslUploadSubmitBtn');
+      if (issueSub) issueSub.disabled = !canSsl;
+      if (uploadSub) uploadSub.disabled = !canSsl;
       document.getElementById('kpiOpsAccess').textContent = canOps ? 'Full Cluster Ops' : 'Read-Only Logs';
 
       setPlatformLinks();
@@ -1479,6 +1579,101 @@
       } catch (err) {
         logEl.textContent = err.message;
         showToast(err.message, true);
+      }
+    }
+
+    function initSslDefaults() {
+      const isProdHost = window.location.hostname.endsWith('.com') || window.location.hostname === 'smartseth.com';
+      const certInput = document.getElementById('sslIssueCertName');
+      const issueNs = document.getElementById('sslIssueNamespace');
+      const uploadNs = document.getElementById('sslUploadNamespace');
+      if (certInput && !certInput.value) certInput.value = isProdHost ? 'smartseth.com' : 'smartseth.dev';
+      if (issueNs && issueNs.value === 'auto') issueNs.value = isProdHost ? 'prod' : 'dev';
+      if (uploadNs) uploadNs.value = isProdHost ? 'prod' : 'dev';
+    }
+
+    function toggleSslPanel(panelId) {
+      initSslDefaults();
+      ['sslIssuePanel', 'sslUploadPanel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === panelId) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        else el.style.display = 'none';
+      });
+    }
+
+    function loadPemFile(input, targetId) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const el = document.getElementById(targetId);
+        if (el) el.value = String(reader.result || '');
+      };
+      reader.readAsText(file);
+    }
+
+    async function submitIssueSsl() {
+      const certName = document.getElementById('sslIssueCertName').value.trim();
+      const secretName = document.getElementById('sslIssueSecretName').value.trim();
+      const namespace = document.getElementById('sslIssueNamespace').value;
+      const challengeType = document.getElementById('sslIssueChallenge').value;
+      const email = document.getElementById('sslIssueEmail').value.trim();
+      const domains = document.getElementById('sslIssueDomains').value.trim();
+      if (!domains) {
+        showToast('Enter at least one domain or subdomain', true);
+        return;
+      }
+      const logEl = document.getElementById('sslActionLog');
+      const btn = document.getElementById('sslIssueSubmitBtn');
+      logEl.style.display = 'block';
+      logEl.textContent = `Requesting Let's Encrypt 90-day SSL for:\n${domains}\nPlease wait...`;
+      btn.disabled = true;
+      try {
+        const data = await apiFetch('/api/ssl/issue', {
+          method: 'POST',
+          body: JSON.stringify({ certName, secretName, namespace, challengeType, email, domains })
+        });
+        logEl.textContent = data.log || data.message;
+        showToast(data.message || 'SSL request finished', !data.success);
+        fetchSslCerts();
+      } catch (err) {
+        logEl.textContent = err.message;
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function submitUploadSsl() {
+      const secretName = document.getElementById('sslUploadSecretName').value.trim();
+      const namespace = document.getElementById('sslUploadNamespace').value;
+      const certPem = document.getElementById('sslUploadCert').value.trim();
+      const keyPem = document.getElementById('sslUploadKey').value.trim();
+      const reloadGateway = document.getElementById('sslUploadReloadGw').checked;
+      if (!secretName || !certPem || !keyPem) {
+        showToast('Secret name, certificate PEM, and private key PEM are required', true);
+        return;
+      }
+      const logEl = document.getElementById('sslActionLog');
+      const btn = document.getElementById('sslUploadSubmitBtn');
+      logEl.style.display = 'block';
+      logEl.textContent = `Uploading manual TLS secret [${secretName}] to [${namespace}]...`;
+      btn.disabled = true;
+      try {
+        const data = await apiFetch('/api/ssl/upload', {
+          method: 'POST',
+          body: JSON.stringify({ secretName, namespace, certPem, keyPem, reloadGateway })
+        });
+        logEl.textContent = data.log || data.message;
+        showToast(data.message || 'TLS secret saved');
+        document.getElementById('sslUploadKey').value = '';
+        fetchSslCerts();
+      } catch (err) {
+        logEl.textContent = err.message;
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     }
 

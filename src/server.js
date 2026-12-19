@@ -1,6 +1,7 @@
 const express = require('express');
 const { exec } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 const os = require('os');
 const http = require('http');
 const https = require('https');
@@ -1040,40 +1041,45 @@ app.post('/api/ssl/renew', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, r
   });
 });
 
-// Issue new SSL certificate or expand existing with custom domains
+// Issue new SSL certificate or expand existing with custom domains (Let's Encrypt 90-day)
 app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
-  const { certName, domains, email, secretName, challengeType } = req.body;
+  const { certName, domains, email, secretName, challengeType, namespace } = req.body || {};
   const cleanCertName = (certName || 'smartseth.dev').trim().replace(/[^a-zA-Z0-9_\-\.]/g, '');
-  const cleanEmail = (email || 'admin@smartseth.com').trim();
+  const cleanEmail = (email || 'admin@smartseth.com').trim().replace(/[^a-zA-Z0-9._%+\-@]/g, '');
   const cleanSecretName = (secretName || `tls-certs-${cleanCertName.split('.').pop()}`).trim().replace(/[^a-zA-Z0-9_\-]/g, '');
-  
+  const requestedNs = String(namespace || 'auto').trim().toLowerCase();
+  const allowedNs = ['prod', 'dev', 'personal'];
+  const targetNamespaces = allowedNs.includes(requestedNs) ? [requestedNs] : allowedNs;
+
   const rawDomains = Array.isArray(domains) ? domains : (typeof domains === 'string' ? domains.split(/[,\s\n]+/) : []);
-  const cleanDomains = rawDomains
-    .map(d => d.trim().toLowerCase().replace(/[^a-z0-9_\-\.]/g, ''))
-    .filter(d => d.length > 3 && d.includes('.'));
+  const cleanDomains = [...new Set(
+    rawDomains
+      .map(d => d.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/[^a-z0-9_\-\.]/g, ''))
+      .filter(d => d.length > 3 && d.includes('.'))
+  )];
 
   if (cleanDomains.length === 0) {
     return res.status(400).json({ success: false, message: 'Please provide at least one valid domain or subdomain.' });
   }
 
   const domainFlags = cleanDomains.map(d => `-d ${d}`).join(' ');
-  const challengeFlag = challengeType === 'standalone' 
-    ? '--standalone' 
+  const challengeFlag = challengeType === 'standalone'
+    ? '--standalone'
     : '--webroot -w /var/www/certbot';
+  const nsList = targetNamespaces.join(' ');
 
   const issueScript = `
     echo "==========================================================";
-    echo "🔒 Let's Encrypt Certificate Request / Expansion";
+    echo "🔒 Let's Encrypt 90-Day Certificate Request / Expansion";
     echo "Certificate Group: ${cleanCertName}";
     echo "Target Domains: ${cleanDomains.join(', ')}";
-    echo "Challenge Method: ${challengeType || 'webroot (/var/www/certbot)'}";
+    echo "Challenge Method: ${challengeType === 'standalone' ? 'standalone' : 'webroot (/var/www/certbot)'}";
     echo "Secret Sync Target: ${cleanSecretName}";
+    echo "Candidate Namespaces: ${nsList}";
     echo "==========================================================";
 
-    # Ensure webroot directory exists
     mkdir -p /var/www/certbot;
 
-    # Run Certbot to issue or expand certificate
     certbot certonly \\
       ${challengeFlag} \\
       --non-interactive \\
@@ -1082,22 +1088,28 @@ app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, r
       --cert-name "${cleanCertName}" \\
       --expand \\
       ${domainFlags} || {
-        echo "⚠️ Webroot challenge failed or certbot returned error. Trying with certbot certificates info...";
+        echo "⚠️ Certbot returned a non-zero exit code. Checking existing certificates...";
         certbot certificates;
       }
 
-    echo "=== Syncing Generated Certificate to Kubernetes Secrets ===";
+    echo "=== Syncing Generated Certificate to Existing Kubernetes Namespaces ===";
     CERT_DIR="/etc/letsencrypt/live/${cleanCertName}";
     if [ -f "$CERT_DIR/fullchain.pem" ] && [ -f "$CERT_DIR/privkey.pem" ]; then
-      for ns in dev prod personal; do
+      SYNCED=0;
+      for ns in ${nsList}; do
+        if ! kubectl get ns "$ns" >/dev/null 2>&1; then
+          echo "⏭️ Skipping namespace [$ns] (not present on this server).";
+          continue;
+        fi
+        SYNCED=1;
         echo "Applying to namespace [$ns] -> Secret: [${cleanSecretName}]...";
         kubectl create secret tls "${cleanSecretName}" \\
           --cert="$CERT_DIR/fullchain.pem" \\
           --key="$CERT_DIR/privkey.pem" \\
           --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
-          
-        # Also sync to default aliases for instant Ingress pickup
-        if echo "${cleanCertName}" | grep -q "dev"; then
+
+        # Also sync default aliases when managing primary smartseth domains
+        if [ "${cleanCertName}" = "smartseth.dev" ] && [ "$ns" = "dev" ]; then
           kubectl create secret tls ims-tls-dev-secret \\
             --cert="$CERT_DIR/fullchain.pem" \\
             --key="$CERT_DIR/privkey.pem" \\
@@ -1106,7 +1118,7 @@ app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, r
             --cert="$CERT_DIR/fullchain.pem" \\
             --key="$CERT_DIR/privkey.pem" \\
             --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
-        else
+        elif [ "${cleanCertName}" = "smartseth.com" ] && [ "$ns" = "prod" ]; then
           kubectl create secret tls ims-tls-secret \\
             --cert="$CERT_DIR/fullchain.pem" \\
             --key="$CERT_DIR/privkey.pem" \\
@@ -1117,7 +1129,11 @@ app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, r
             --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
         fi
       done
-      echo "✅ Kubernetes TLS secrets updated successfully!";
+      if [ "$SYNCED" -eq 1 ]; then
+        echo "✅ Kubernetes TLS secrets updated successfully!";
+      else
+        echo "⚠️ None of the target namespaces exist on this server.";
+      fi
     else
       echo "❌ Certificate files not found in $CERT_DIR. Skipping secret creation.";
     fi
@@ -1127,10 +1143,78 @@ app.post('/api/ssl/issue', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, r
     const output = (stdout || '') + '\n' + (stderr || '');
     res.json({
       success: !err || output.includes('Successfully received certificate') || output.includes('Certificate not yet due for renewal'),
-      message: `SSL Issue/Expand execution completed for ${cleanDomains.length} domains`,
+      message: `SSL Issue/Expand execution completed for ${cleanDomains.length} domain(s)`,
       log: output
     });
   });
+});
+
+// Upload manual TLS certificate & private key directly to a Kubernetes TLS secret
+app.post('/api/ssl/upload', requireLogsAuth('ssl.manage', 'cluster.ops'), (req, res) => {
+  const { secretName, namespace, certPem, keyPem, reloadGateway } = req.body || {};
+  const cleanSecretName = String(secretName || '').trim().replace(/[^a-z0-9\-]/g, '');
+  const cleanNs = String(namespace || '').trim().toLowerCase();
+  const allowedNs = ['prod', 'dev', 'personal'];
+
+  if (!cleanSecretName || cleanSecretName.length < 3) {
+    return res.status(400).json({ success: false, message: 'Provide a valid K8s secret name (lowercase letters, numbers, hyphens).' });
+  }
+  if (!allowedNs.includes(cleanNs)) {
+    return res.status(400).json({ success: false, message: `Invalid namespace. Choose one of: ${allowedNs.join(', ')}` });
+  }
+  if (typeof certPem !== 'string' || !certPem.includes('BEGIN CERTIFICATE')) {
+    return res.status(400).json({ success: false, message: 'Certificate PEM is missing or invalid (expected BEGIN CERTIFICATE).' });
+  }
+  if (typeof keyPem !== 'string' || !/BEGIN [A-Z ]*PRIVATE KEY/.test(keyPem)) {
+    return res.status(400).json({ success: false, message: 'Private key PEM is missing or invalid (expected BEGIN PRIVATE KEY).' });
+  }
+
+  let tmpDir;
+  try {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ims-ssl-'));
+    const certPath = path.join(tmpDir, 'tls.crt');
+    const keyPath = path.join(tmpDir, 'tls.key');
+    fs.writeFileSync(certPath, certPem.trim() + '\n', { mode: 0o600 });
+    fs.writeFileSync(keyPath, keyPem.trim() + '\n', { mode: 0o600 });
+
+    const cmd = `
+      set -e
+      if ! kubectl get ns "${cleanNs}" >/dev/null 2>&1; then
+        echo "❌ Namespace [${cleanNs}] does not exist on this server."
+        exit 1
+      fi
+      echo "=== Validating certificate ==="
+      openssl x509 -in "${certPath}" -noout -subject -dates 2>/dev/null || echo "⚠️ openssl subject preview unavailable"
+      echo "=== Applying TLS secret [${cleanSecretName}] in namespace [${cleanNs}] ==="
+      kubectl create secret tls "${cleanSecretName}" \\
+        --cert="${certPath}" \\
+        --key="${keyPath}" \\
+        --dry-run=client -o yaml | kubectl apply -n "${cleanNs}" -f -
+      if [ "${reloadGateway ? '1' : '0'}" = "1" ] && kubectl get deployment ims-api-gateway -n "${cleanNs}" >/dev/null 2>&1; then
+        echo "=== Restarting ims-api-gateway in [${cleanNs}] ==="
+        kubectl rollout restart deployment/ims-api-gateway -n "${cleanNs}"
+      fi
+      echo "✅ Manual TLS secret [${cleanSecretName}] saved in [${cleanNs}]."
+    `;
+
+    exec(cmd, { maxBuffer: 1024 * 1024 * 5 }, (err, stdout, stderr) => {
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch (_) {}
+      const output = (stdout || '') + '\n' + (stderr || '');
+      if (err) {
+        return res.status(500).json({ success: false, message: 'Failed to apply TLS secret', log: output });
+      }
+      res.json({ success: true, message: `TLS secret ${cleanSecretName} updated in ${cleanNs}`, log: output });
+    });
+  } catch (e) {
+    if (tmpDir) {
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch (_) {}
+    }
+    res.status(500).json({ success: false, message: e.message || 'Unexpected error saving TLS secret' });
+  }
 });
 
 // Sync existing host certs to Kubernetes secrets without regenerating
@@ -1144,42 +1228,32 @@ app.post('/api/ssl/sync-secrets', requireLogsAuth('ssl.manage', 'cluster.ops'), 
         else
           sec_name="tls-certs-\${d##*.}";
         fi
-        echo "Updating $sec_name in dev, prod, and personal namespaces...";
-        kubectl create secret tls "$sec_name" \
-          --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-          --key="/etc/letsencrypt/live/$d/privkey.pem" \
-          --dry-run=client -o yaml | kubectl apply -n dev -f -;
-        kubectl create secret tls "$sec_name" \
-          --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-          --key="/etc/letsencrypt/live/$d/privkey.pem" \
-          --dry-run=client -o yaml | kubectl apply -n prod -f -;
-        kubectl create secret tls "$sec_name" \
-          --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-          --key="/etc/letsencrypt/live/$d/privkey.pem" \
-          --dry-run=client -o yaml | kubectl apply -n personal -f -;
+        for ns in dev prod personal; do
+          if ! kubectl get ns "$ns" >/dev/null 2>&1; then
+            echo "⏭️ Skipping namespace [$ns] (not present on this server).";
+            continue;
+          fi
+          echo "Updating $sec_name in [$ns]...";
+          kubectl create secret tls "$sec_name" \\
+            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
+            --key="/etc/letsencrypt/live/$d/privkey.pem" \\
+            --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
 
-        if [ "$d" = "smartseth.dev" ]; then
-          kubectl create secret tls ims-tls-dev-secret \
-            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-            --key="/etc/letsencrypt/live/$d/privkey.pem" \
-            --dry-run=client -o yaml | kubectl apply -n dev -f -;
-          kubectl create secret tls ims-tls-dev-secret \
-            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-            --key="/etc/letsencrypt/live/$d/privkey.pem" \
-            --dry-run=client -o yaml | kubectl apply -n prod -f -;
-        elif [ "$d" = "smartseth.com" ]; then
-          kubectl create secret tls ims-tls-secret \
-            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-            --key="/etc/letsencrypt/live/$d/privkey.pem" \
-            --dry-run=client -o yaml | kubectl apply -n dev -f -;
-          kubectl create secret tls ims-tls-secret \
-            --cert="/etc/letsencrypt/live/$d/fullchain.pem" \
-            --key="/etc/letsencrypt/live/$d/privkey.pem" \
-            --dry-run=client -o yaml | kubectl apply -n prod -f -;
-        fi
+          if [ "$d" = "smartseth.dev" ] && [ "$ns" = "dev" ]; then
+            kubectl create secret tls ims-tls-dev-secret \\
+              --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
+              --key="/etc/letsencrypt/live/$d/privkey.pem" \\
+              --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
+          elif [ "$d" = "smartseth.com" ] && [ "$ns" = "prod" ]; then
+            kubectl create secret tls ims-tls-secret \\
+              --cert="/etc/letsencrypt/live/$d/fullchain.pem" \\
+              --key="/etc/letsencrypt/live/$d/privkey.pem" \\
+              --dry-run=client -o yaml | kubectl apply -n "$ns" -f -;
+          fi
+        done
       fi
     done;
-    echo "=== All Kubernetes TLS secrets successfully updated ===";
+    echo "=== All existing namespace TLS secrets successfully updated ===";
   `;
 
   exec(syncScript, (err, stdout, stderr) => {
