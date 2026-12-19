@@ -886,13 +886,27 @@
 
     function setPlatformLinks() {
       const host = window.location.hostname || '';
-      const isDev = host.includes('.dev') || host === 'localhost';
+      const isDev = host.includes('.dev') || host.includes('bhutale.in') || host === 'localhost';
       const superadminBase = isDev ? 'https://superadmin.smartseth.dev' : 'https://superadmin.smartseth.com';
       document.getElementById('superadminLink').href = superadminBase;
       document.getElementById('vaultLink').href = superadminBase + '/secrets';
+      const envSel = document.getElementById('envSelect');
+      const nsSel = document.getElementById('nsSelect');
       if (isDev) {
-        document.getElementById('envSelect').value = 'dev';
-        document.getElementById('nsSelect').value = 'dev';
+        envSel.innerHTML = '<option value="dev">Env: Development</option>';
+        envSel.value = 'dev';
+        nsSel.innerHTML = [
+          '<option value="all">All Namespaces</option>',
+          '<option value="dev">dev</option>',
+          '<option value="shared">shared</option>',
+          '<option value="personal">personal</option>',
+        ].join('');
+        nsSel.value = 'dev';
+      } else {
+        envSel.innerHTML = '<option value="prod">Env: Production</option>';
+        envSel.value = 'prod';
+        nsSel.innerHTML = '<option value="prod">prod</option>';
+        nsSel.value = 'prod';
       }
     }
 
