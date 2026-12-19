@@ -1239,8 +1239,7 @@ app.post('/api/ssl/sync-secrets', requireLogsAuth('ssl.manage', 'cluster.ops'), 
     }
     sync_one "smartseth.com-wildcard" "prod" "ims-tls-secret"
     sync_one "smartseth.dev" "dev" "ims-tls-dev-secret"
-    sync_one "ar.bhutale.in" "dev" "tls-certs-bhutale"
-    sync_one "omni.bhutale.in" "dev" "omnilife-tls-secret"
+    sync_one "bhutale.in" "dev" "tls-certs-bhutale"
     echo "=== Canonical Kubernetes TLS secrets synced (no duplicates created) ===";
   `;
 
